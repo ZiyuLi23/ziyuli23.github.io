@@ -168,7 +168,7 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 }
 
 /* =================== Side A: AI-enabled analyst =================== */
-svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+:where(#side-a) svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 #side-a h2 { margin-top: 56px; }
 #side-a header + h2 { margin-top: 8px; }
 
