@@ -108,10 +108,11 @@
       if (mapReady || !window.L) return;
       mapReady = true;
       map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.25 });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 12
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap', maxZoom: 16
       }).addTo(map);
-      const all = [];
+      const all = trips.flatMap(t => t.route);
+      map.fitBounds(all, { padding: [20, 20] });   // a view must exist before vector layers are added
       trips.forEach(t => {
         const g = L.featureGroup();
         L.polyline(t.route, { color: t.color, weight: 3, opacity: .85 }).addTo(g);
@@ -119,11 +120,10 @@
         t.markers.forEach(m => L.circleMarker([m.lat, m.lon], {
           radius: m.endpoint ? 6 : 4, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 1
         }).bindTooltip(m.name + (m.note ? ` · ${m.note}` : '')).addTo(g));
-        g.addTo(map); layers[t.year] = g; all.push(...t.route);
+        g.addTo(map); layers[t.year] = g;
       });
       L.circleMarker([start.lat, start.lon], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 })
         .bindTooltip('Los Angeles · start and finish').addTo(map);
-      map.fitBounds(all, { padding: [20, 20] });
       map.on('click', () => map.scrollWheelZoom.enable());
     }
     function loadLeaflet() {

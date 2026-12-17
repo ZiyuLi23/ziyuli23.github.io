@@ -1,4 +1,5 @@
 // Road trips out of Los Angeles. Routes adapted from yaniguan.github.io (MIT License).
+// Copyright (c) 2025 Maruan Al-Shedivat. — see https://github.com/yaniguan/yaniguan.github.io/blob/main/LICENSE
 window.TRIPS = {
  "start": {
   "name": "Los Angeles",
