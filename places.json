@@ -1,0 +1,7 @@
+[
+  { "name": "Maui from the air", "location": "Hawaiʻi", "date": "2026-10-02", "model": "models/maui-helicopter.glb", "maps": "West Maui Mountains", "note": "Waterfalls no road will take you to." },
+  { "name": "Maui", "location": "Hawaiʻi", "date": "2026-10-01", "model": "models/maui-haleakala.glb", "maps": "Haleakalā National Park", "note": "Haleakalā, above the clouds." },
+  { "name": "Fishlake National Forest", "location": "Utah", "date": "2026-09-26", "model": "models/fishlake-national-forest.glb", "orbit": 150 },
+  { "name": "Big Island", "location": "Hawaiʻi", "date": "2025-09-01", "model": "models/big-island-kilauea.glb", "maps": "Hawaiʻi Volcanoes National Park", "note": "Where the ground is still under construction." },
+  { "name": "Honolulu", "location": "Oʻahu, Hawaiʻi", "date": "2024-10-01", "model": "models/honolulu-oahu.glb", "note": "Diamond Head keeps watch over the beach." }
+]

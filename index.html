@@ -5,23 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zoe Li</title>
   <meta name="description" content="Zoe Li — program finance and cost controls, Los Angeles.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-  <main>
-    <header>
-      <div class="top">
-        <h1>Zoe Li</h1>
-        <div class="toggle" role="tablist" aria-label="Side">
-          <button role="tab" id="tab-a" aria-controls="side-a" data-side="a">A · Professional</button>
-          <button role="tab" id="tab-b" aria-controls="side-b" data-side="b">B · Personal</button>
-        </div>
-      </div>
-      <p class="email"><a href="mailto:ziyul@g.ucla.edu">ziyul@g.ucla.edu</a></p>
-      <p class="summary">Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.</p>
-    </header>
+  <button class="flip" id="flip" type="button" aria-label="Flip to side B · Personal">
+    <span class="side-a">A</span><span class="knob"></span><span class="side-b">B</span>
+  </button>
 
-    <section id="side-a" role="tabpanel" aria-labelledby="tab-a">
+  <div class="stage">
+  <main class="page" id="page">
+
+    <!-- ===================== A · Professional ===================== -->
+    <article id="side-a">
+      <header>
+        <p class="side-label">Side A · Professional</p>
+        <h1>Zoe Li</h1>
+        <p class="email"><a href="mailto:ziyul@g.ucla.edu">ziyul@g.ucla.edu</a></p>
+        <p class="summary">Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.</p>
+      </header>
+
       <h2>Experience</h2>
 
       <div class="role">
@@ -65,9 +67,26 @@
           <li>Built partnerships with 25+ student organizations.</li>
         </ul>
       </div>
-    </section>
 
-    <section id="side-b" role="tabpanel" aria-labelledby="tab-b" hidden>
+      <p class="turn"><button type="button" data-go="b">Flip to side B · Personal →</button></p>
+    </article>
+
+    <!-- ===================== B · Personal ===================== -->
+    <article id="side-b" hidden>
+      <header>
+        <p class="side-label">Side B · Personal</p>
+        <h1>Zoe Li</h1>
+        <p class="summary">Off the clock: long drives out of LA, the coast, and a very good dog.</p>
+      </header>
+
+      <figure class="photo">
+        <img src="img/zoe.jpg" width="840" height="1050" alt="Zoe crouching on a beach with a black-and-white dog, waves and rocks behind them">
+      </figure>
+
+      <h2>Places</h2>
+      <p class="intro">Small 3D models of places I've been. Drag to turn them.</p>
+      <div class="places" id="places"></div>
+
       <h2>Road trips</h2>
       <p class="intro">Four cross-country drives, every one out of Los Angeles and back. Same three people, same dog.</p>
 
@@ -77,12 +96,14 @@
       <div id="map" role="region" aria-label="Map of road trips. Every stop is also listed below."></div>
 
       <ol class="trips"></ol>
-    </section>
-  </main>
 
-  <script src="trips.js"></script>
+      <p class="turn"><button type="button" data-go="a">← Flip to side A · Professional</button></p>
+    </article>
+  </main>
+  </div>
+
+  <script src="trips.js?v=5"></script>
   <script>
-    const tabs = document.querySelectorAll('.toggle button');
     let mapReady = false;
 
     // ---- B side: trip list + map ------------------------------------------
@@ -149,17 +170,67 @@
     chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) highlight(b.dataset.year); });
     list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) highlight(li.dataset.year); });
 
-    function show(side) {
-      tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.side === side));
+    // ---- B side: places (3D icons from places.json) -------------------------
+    let placesLoaded = false;
+    async function loadPlaces() {
+      if (placesLoaded) return; placesLoaded = true;
+      const mv = document.createElement('script');
+      mv.type = 'module';
+      mv.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+      document.head.appendChild(mv);
+      const places = (await (await fetch('places.json', { cache: 'no-cache' })).json())
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('places').innerHTML = places.map(p => `
+        <figure class="place">
+          <model-viewer src="${esc(p.model)}" alt="3D model of ${esc(p.name)}, ${esc(p.location)}" loading="eager"
+            camera-controls disable-zoom disable-pan disable-tap touch-action="pan-y" interaction-prompt="none"
+            ${spin ? 'auto-rotate auto-rotate-delay="0" rotation-per-second="18deg"' : ''}
+            camera-orbit="${p.orbit ?? 30}deg 70deg auto" min-camera-orbit="-Infinity 60deg auto" max-camera-orbit="Infinity 80deg auto"
+            environment-image="neutral" shadow-intensity="0.8" shadow-softness="1" exposure="1.05" tone-mapping="neutral"></model-viewer>
+          <figcaption>
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.maps || p.name + ', ' + p.location)}" target="_blank" rel="noopener">${esc(p.name)}</a>
+            <span class="meta">${esc(p.location)} · ${fmt(p.date)}</span>
+            ${p.note ? `<span class="note">${esc(p.note)}</span>` : ''}
+          </figcaption>
+        </figure>`).join('');
+    }
+
+    // ---- A/B flip ------------------------------------------------------------
+    const page = document.getElementById('page');
+    const flipBtn = document.getElementById('flip');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = null, busy = false;
+
+    function render(side) {
+      current = side;
       document.getElementById('side-a').hidden = side !== 'a';
       document.getElementById('side-b').hidden = side !== 'b';
-      if (side === 'b') { loadLeaflet(); if (map) map.invalidateSize(); }
+      document.body.dataset.side = side;
+      flipBtn.setAttribute('aria-label', side === 'a' ? 'Flip to side B · Personal' : 'Flip to side A · Professional');
+      if (side === 'b') { loadPlaces(); loadLeaflet(); if (map) map.invalidateSize(); }
     }
-    tabs.forEach(t => t.addEventListener('click', () => {
-      show(t.dataset.side);
-      history.replaceState(null, '', t.dataset.side === 'b' ? '#b' : location.pathname);
-    }));
-    show(location.hash === '#b' ? 'b' : 'a');
+    function go(side) {
+      if (busy || side === current) return;
+      history.replaceState(null, '', side === 'b' ? '#b' : location.pathname);
+      if (reduce) { render(side); scrollTo(0, 0); return; }
+      busy = true;
+      document.body.dataset.side = side;          // move the switch knob right away
+      page.classList.add('out');
+      setTimeout(() => {
+        render(side); scrollTo(0, 0);
+        page.classList.replace('out', 'in');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          page.classList.remove('in');
+          setTimeout(() => { busy = false; if (map) map.invalidateSize(); }, 380);
+        }));
+      }, 300);
+    }
+    flipBtn.addEventListener('click', () => go(current === 'a' ? 'b' : 'a'));
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+    render(location.hash === '#b' ? 'b' : 'a');
   </script>
 </body>
 </html>
