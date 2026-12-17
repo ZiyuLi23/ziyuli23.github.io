@@ -38,3 +38,30 @@ h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacin
   main { padding-top: 48px; }
   .row { flex-direction: column; gap: 0; }
 }
+
+/* ---- B side: road trips ---- */
+.intro { margin: -12px 0 20px; color: #555; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chips button {
+  font: inherit; font-size: 13px; color: #555; background: #fff;
+  border: 1px solid #ddd; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.chips button[aria-pressed="true"] { border-color: #111; color: #111; }
+.chips i, .trips .yr i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+#map { height: 380px; border: 1px solid #eee; border-radius: 10px; background: #fafafa; }
+.leaflet-container { font: inherit; }
+
+.trips { list-style: none; padding: 0; margin: 32px 0 0; }
+.trips li { display: grid; grid-template-columns: 72px 1fr; gap: 12px; margin-bottom: 26px; cursor: pointer; transition: opacity .2s; }
+.trips li.dim { opacity: .35; }
+.trips .yr { font-size: 14px; color: #888; display: flex; align-items: center; gap: 8px; height: 1.6em; font-variant-numeric: tabular-nums; }
+.trips h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.trips h3 span { font-weight: 400; color: #888; font-size: 14px; margin-left: 6px; }
+.trips p { margin: 4px 0 0; }
+.trips .stops { font-size: 13.5px; color: #888; }
+
+@media (max-width: 520px) {
+  #map { height: 300px; }
+  .trips li { grid-template-columns: 1fr; gap: 2px; }
+}

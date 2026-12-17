@@ -68,17 +68,92 @@
     </section>
 
     <section id="side-b" role="tabpanel" aria-labelledby="tab-b" hidden>
-      <h2>Personal</h2>
-      <p class="muted">Coming soon.</p>
+      <h2>Road trips</h2>
+      <p class="intro">Four cross-country drives, every one out of Los Angeles and back. Same three people, same dog.</p>
+
+      <div class="chips" role="group" aria-label="Highlight one trip">
+        <button type="button" aria-pressed="true" data-year="all">All</button>
+      </div>
+      <div id="map" role="region" aria-label="Map of road trips. Every stop is also listed below."></div>
+
+      <ol class="trips"></ol>
     </section>
   </main>
 
+  <script src="trips.js"></script>
   <script>
     const tabs = document.querySelectorAll('.toggle button');
+    let mapReady = false;
+
+    // ---- B side: trip list + map ------------------------------------------
+    const { start, trips } = window.TRIPS;
+    const chips = document.querySelector('#side-b .chips');
+    const list = document.querySelector('#side-b .trips');
+    trips.forEach(t => {
+      chips.insertAdjacentHTML('beforeend',
+        `<button type="button" aria-pressed="false" data-year="${t.year}" style="--c:${t.color}"><i></i>${t.year}</button>`);
+      list.insertAdjacentHTML('beforeend', `
+        <li data-year="${t.year}" style="--c:${t.color}">
+          <div class="yr"><i></i>${t.year}</div>
+          <div>
+            <h3>${t.title} <span>${t.car}</span></h3>
+            <p>${t.summary}</p>
+            <p class="stops">${t.stops.join(' → ')}</p>
+          </div>
+        </li>`);
+    });
+
+    let layers = {}, map;
+    function initMap() {
+      if (mapReady || !window.L) return;
+      mapReady = true;
+      map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.25 });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 12
+      }).addTo(map);
+      const all = [];
+      trips.forEach(t => {
+        const g = L.featureGroup();
+        L.polyline(t.route, { color: t.color, weight: 3, opacity: .85 }).addTo(g);
+        if (t.side_route) L.polyline(t.side_route.route, { color: t.color, weight: 3, opacity: .85, dashArray: '4 6' }).addTo(g);
+        t.markers.forEach(m => L.circleMarker([m.lat, m.lon], {
+          radius: m.endpoint ? 6 : 4, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 1
+        }).bindTooltip(m.name + (m.note ? ` · ${m.note}` : '')).addTo(g));
+        g.addTo(map); layers[t.year] = g; all.push(...t.route);
+      });
+      L.circleMarker([start.lat, start.lon], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip('Los Angeles · start and finish').addTo(map);
+      map.fitBounds(all, { padding: [20, 20] });
+      map.on('click', () => map.scrollWheelZoom.enable());
+    }
+    function loadLeaflet() {
+      if (window.L) return initMap();
+      const css = document.createElement('link');
+      Object.assign(css, { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+        integrity: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=', crossOrigin: '' });
+      document.head.appendChild(css);
+      const js = document.createElement('script');
+      Object.assign(js, { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=', crossOrigin: '', onload: initMap });
+      document.head.appendChild(js);
+    }
+    function highlight(year) {
+      chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.year == year));
+      list.querySelectorAll('li').forEach(li => li.classList.toggle('dim', year !== 'all' && li.dataset.year != year));
+      if (!map) return;
+      Object.entries(layers).forEach(([y, g]) => g.setStyle({ opacity: year === 'all' || y == year ? .85 : .12,
+        fillOpacity: year === 'all' || y == year ? 1 : .15 }));
+      if (year !== 'all') { layers[year].bringToFront(); map.flyToBounds(layers[year].getBounds(), { padding: [20, 20], duration: .6 }); }
+      else map.flyToBounds(Object.values(layers).map(g => g.getBounds()).reduce((a, b) => a.extend(b)), { padding: [20, 20], duration: .6 });
+    }
+    chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) highlight(b.dataset.year); });
+    list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) highlight(li.dataset.year); });
+
     function show(side) {
       tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.side === side));
       document.getElementById('side-a').hidden = side !== 'a';
       document.getElementById('side-b').hidden = side !== 'b';
+      if (side === 'b') { loadLeaflet(); if (map) map.invalidateSize(); }
     }
     tabs.forEach(t => t.addEventListener('click', () => {
       show(t.dataset.side);
