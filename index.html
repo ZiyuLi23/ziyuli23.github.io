@@ -10,7 +10,7 @@
   <meta property="og:description" content="Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.">
   <meta property="og:image" content="https://ziyuli23.github.io/img/zoe.jpg">
   <meta property="og:url" content="https://ziyuli23.github.io/">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <nav class="dock" aria-label="Choose a side">
@@ -47,79 +47,13 @@
 
       <header class="hero-a">
         <div>
-          <p class="badge"><span class="dot"></span>AI-enabled Financial Analyst</p>
           <h1>Zoe Li</h1>
-          <p class="tagline">Agents do the finance work.<br><span>Lean proves where they must stop.</span></p>
           <p class="email"><a href="mailto:ziyul@g.ucla.edu">ziyul@g.ucla.edu</a> · <a href="https://www.linkedin.com/in/ziyuli23" target="_blank" rel="noopener">LinkedIn</a></p>
+          <p class="summary">Program finance and cost controls at RTX. Models built by hand, with a little help from AI.</p>
         </div>
         <img class="portrait" src="img/zoe-grad.jpg" width="880" height="1100" alt="Zoe Li in UCLA graduation cap and gown">
       </header>
 
-      <h2>Method</h2>
-      <ol class="method reveal">
-        <li>
-          <span class="ic"><svg><use href="#i-map"/></svg></span>
-          <h3>Map the failure edge</h3>
-          <p>Where can an agent go wrong in this workflow?</p>
-        </li>
-        <li>
-          <span class="ic ic-lean"><svg><use href="#i-lambda"/></svg></span>
-          <h3>Prove hard limits</h3>
-          <p>Write each limit as a Lean 4 rule.</p>
-        </li>
-        <li>
-          <span class="ic ic-bot"><svg><use href="#i-bot"/></svg></span>
-          <h3>Let the agent run</h3>
-          <p>Fast inside the rules. Blocked outside them.</p>
-        </li>
-      </ol>
-
-      <h2>Live: an agent inside the guardrails</h2>
-      <div class="demo reveal" id="demo">
-        <div class="demo-bar">
-          <div class="demo-actions">
-            <button type="button" class="btn-dark" id="run"><svg><use href="#i-play"/></svg>Run agent</button>
-            <button type="button" class="btn-ghost" id="attack"><svg><use href="#i-bolt"/></svg>Try to break it</button>
-          </div>
-          <div class="score"><span class="ok" id="n-ok">0</span> passed <span class="no" id="n-no">0</span> blocked</div>
-        </div>
-        <div class="demo-body">
-          <div class="feed-wrap">
-            <table class="ledger" aria-label="Program portfolio, $K">
-              <thead><tr><th>Program</th><th>Budget</th><th>Actuals</th><th>EAC</th></tr></thead>
-              <tbody id="ledger"></tbody>
-            </table>
-            <ol class="feed" id="feed" aria-live="polite"></ol>
-          </div>
-          <pre class="lean" id="lean" aria-label="Lean 4 guardrails"><code></code></pre>
-        </div>
-      </div>
-
-      <h2>Boundary map</h2>
-      <div class="bmap reveal">
-        <div class="col go">
-          <h3><svg><use href="#i-bot"/></svg>Agent alone</h3>
-          <ul><li>Reconcile actuals vs. SAP/BW</li><li>Draft variance commentary</li><li>Flag cost anomalies</li></ul>
-        </div>
-        <div class="col proof">
-          <h3><svg><use href="#i-shield"/></svg>Needs a proof</h3>
-          <ul><li>Reallocate budget <code>①</code></li><li>Revise EAC <code>②</code></li><li>Roll up AOP forecasts</li></ul>
-        </div>
-        <div class="col stop">
-          <h3><svg><use href="#i-sign"/></svg>Human only</h3>
-          <ul><li>Post to the ledger <code>③</code></li><li>SOX sign-off</li><li>Customer-facing numbers</li></ul>
-        </div>
-      </div>
-
-      <h2>Toolkit</h2>
-      <ul class="tools reveal">
-        <li><svg><use href="#i-lambda"/></svg>Lean 4</li>
-        <li><svg><use href="#i-bot"/></svg>LLM agents</li>
-        <li><svg><use href="#i-code"/></svg>Python · SQL</li>
-        <li><svg><use href="#i-db"/></svg>SAP / APEX · BW</li>
-        <li><svg><use href="#i-grid"/></svg>Excel</li>
-        <li><svg><use href="#i-chart"/></svg>Power BI · Tableau</li>
-      </ul>
       <h2>Experience</h2>
 
       <div class="role">
@@ -164,6 +98,37 @@
         </ul>
       </div>
 
+      <h2>Tools</h2>
+      <ul class="tools reveal">
+        <li><svg><use href="#i-grid"/></svg>Excel</li>
+        <li><svg><use href="#i-db"/></svg>SAP / APEX · BW</li>
+        <li><svg><use href="#i-chart"/></svg>Power BI · Tableau</li>
+        <li><svg><use href="#i-code"/></svg>Python · SQL · R</li>
+        <li><svg><use href="#i-bot"/></svg>LLM agents</li>
+        <li><svg><use href="#i-lambda"/></svg>Lean 4</li>
+      </ul>
+      <h2>A small experiment</h2>
+      <p class="intro">An agent helps with budget work. A few Lean rules decide what it may touch.</p>
+      <div class="demo reveal" id="demo">
+        <div class="demo-bar">
+          <div class="demo-actions">
+            <button type="button" class="btn-dark" id="run"><svg><use href="#i-play"/></svg>Run</button>
+            <button type="button" class="btn-ghost" id="attack">Try a bad request</button>
+          </div>
+          <div class="score"><span class="ok" id="n-ok">0</span> passed <span class="no" id="n-no">0</span> blocked</div>
+        </div>
+        <div class="demo-body">
+          <div class="feed-wrap">
+            <table class="ledger" aria-label="Program portfolio, $K">
+              <thead><tr><th>Program</th><th>Budget</th><th>Actuals</th><th>EAC</th></tr></thead>
+              <tbody id="ledger"></tbody>
+            </table>
+            <ol class="feed" id="feed" aria-live="polite"></ol>
+          </div>
+          <pre class="lean" id="lean" aria-label="Lean 4 guardrails"><code></code></pre>
+        </div>
+      </div>
+
       <p class="turn"><button type="button" data-go="b">Flip to side B · Personal →</button></p>
     </article>
 
@@ -198,7 +163,7 @@
   </div>
 
   <script src="trips.js?v=5"></script>
-  <script src="demo.js?v=2" defer></script>
+  <script src="demo.js?v=3" defer></script>
   <script>
     let mapReady = false;
 

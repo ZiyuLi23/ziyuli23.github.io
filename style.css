@@ -169,7 +169,7 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 
 /* =================== Side A: AI-enabled analyst =================== */
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-#side-a h2 { margin-top: 72px; }
+#side-a h2 { margin-top: 56px; }
 #side-a header + h2 { margin-top: 8px; }
 
 .badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 5px 12px 5px 10px;
@@ -270,3 +270,6 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   .method li:not(:last-child)::before { display: none; }
   .tagline { font-size: 18px; }
 }
+
+#side-a .intro { margin: -12px 0 18px; color: #666; font-size: 15px; }
+.hero-a .summary { color: #333; }
