@@ -229,3 +229,18 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 @media (max-width: 640px) {
   .tools-grid, .tool-body { grid-template-columns: 1fr; }
 }
+
+/* ---- Projects ---- */
+.projs { display: grid; gap: 10px; }
+.proj { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid #eee; border-radius: 16px; background: #fff; text-decoration: none; color: inherit; transition: border-color .25s, box-shadow .3s, transform .3s; }
+.proj:hover { border-color: color-mix(in srgb, var(--c) 35%, #eee); box-shadow: 0 16px 36px -24px var(--c); transform: translateY(-2px); }
+.proj .pi { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--cs); color: var(--c); flex: none; transition: background .25s, color .25s; }
+.proj:hover .pi { background: var(--c); color: #fff; }
+.proj .pi svg { width: 22px; height: 22px; }
+.proj .pt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.proj .pt b { font-size: 15px; font-weight: 600; }
+.proj .pt em { font-style: normal; font-size: 13px; color: #888; line-height: 1.4; }
+.proj .po { width: 16px; height: 16px; margin-left: auto; color: #ccc; transition: color .25s, transform .25s; }
+.proj:hover .po { color: var(--c); transform: translate(2px, -2px); }
+
+@media (max-width: 520px) { .proj .pt { display: grid; gap: 2px; } }
