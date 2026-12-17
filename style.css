@@ -158,3 +158,11 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
   .dock { top: 12px; gap: 6px; }
   .seg button { font-size: 13px; padding: 8px 12px 8px 8px; gap: 6px; }
 }
+
+/* ---- A side portrait ---- */
+.hero-a { display: grid; grid-template-columns: 1fr 180px; gap: 40px; align-items: center; }
+.portrait { width: 180px; height: 225px; object-fit: cover; border-radius: 12px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
+@media (max-width: 520px) {
+  .hero-a { grid-template-columns: 1fr; gap: 24px; }
+  .hero-a .portrait { order: -1; width: 140px; height: 175px; }
+}
