@@ -1,8 +1,13 @@
-// Cersei, a small pixel dog who walks along the bottom of the page.
-// Poses: walk, sit, lie, sleep. Faces: normal, happy, blink, lick, yawn, look, chew, yum.
-// Drag her to pick her up; she falls back to the floor. The jar in the corner gives her treats.
-// Outfit follows the weather in Los Angeles (Open-Meteo, no key): raincoat when it rains,
-// otherwise by temperature, and a suit during weekday work hours.
+// Cersei, a small pixel dog who lives along the bottom of the page. A desktop pet in the old QQ-pet spirit.
+//
+//   click          talk (a cycle of lines, some with links)       double-click   a trick, once she likes you
+//   drag           pick her up; she falls back down               rub with mouse  pet her (touch: press and hold)
+//   bone jar       click to toss a treat, or drag one out         ball           throw it; she fetches it back
+//
+// She follows the mouse with her eyes and chases it if it zooms past, chases the odd butterfly, greets by time of
+// day, remembers return visitors and how much they've played (localStorage, this browser only), comments on the
+// section you're reading, and dresses by Los Angeles weather (Open-Meteo, no key) and the holidays.
+// Preview hooks: ?cersei=<outfit>  ?holiday=xmas|newyear|cny|halloween
 (() => {
   const S = innerWidth < 600 ? 2 : 2.5;   // screen pixels per sprite pixel
   const W = 32, H = 23;              // sprite grid
@@ -101,9 +106,39 @@
   };
   BODIES.sleep = { ...BODIES.lie, hy: 11 };
 
+  // a raised paw (shake) and both paws up (beg), drawn from the sit pose
+  BODIES.paw = { hx: 16, hy: 0, rows: [
+    '', '', '', '', '', '', '', '', '', '', '', '',
+    '..............ttcccc............',
+    '............ttttcccc............',
+    '...........tttttcccc............',
+    '..........ttttttcccc............',
+    '.........tttttttcllll...........',
+    '.........ttttttttlllllkkkww.....',
+    '........tttttttt.kk.............',
+    '........tttttttt.kk.............',
+    '...kk...ttttttt..kk.............',
+    '.kkk....wwwwww...kk.............',
+    'kk......wwwwww...ww.............',
+  ] };
+  BODIES.beg = { hx: 16, hy: 0, rows: [
+    '', '', '', '', '', '', '', '', '', '', '', '',
+    '..............ttcccc............',
+    '............ttttccccll..........',
+    '...........tttttcccc.kw.........',
+    '..........ttttttcccc.kw.........',
+    '.........tttttttcccc............',
+    '.........ttttttttttt............',
+    '........tttttttttttt............',
+    '........ttttttttttt.............',
+    '...kk...tttttttttt..............',
+    '.kkk....wwwwww..................',
+    'kk......wwwwww..................',
+  ] };
+
   const FUR = { k: '#161616', g: '#9a9a9a', w: '#f4f4f4', p: '#ef8fa4', e: '#4a2a14', n: '#000', x: '#5a5a5a', m: '#8b1e2d', W: '#ffffff' };
 
-  // ---- outfits --------------------------------------------------------------
+  // ---- outfits and hats -----------------------------------------------------
   const OUTFITS = {
     raincoat: { name: 'raincoat', t: '#facc15', c: '#facc15', l: '#facc15', trim: '#a16207', hat: '#eab308' },
     suit:     { name: 'suit', t: '#1e293b', c: '#ffffff', l: '#1e293b', tie: '#dc2626' },
@@ -111,6 +146,8 @@
     shirt:    { name: 'shirt', t: '#bfdbfe', c: '#ffffff', l: '#bfdbfe', buttons: '#93c5fd' },
     stripes:  { name: 'long sleeves', stripe: ['#cbd5e1', '#1e3a8a'] },
     sweater:  { name: 'sweater', t: '#b45309', c: '#b45309', l: '#b45309', knit: '#d97706', scarf: '#dc2626' },
+    hoodie:   { name: 'hoodie', t: '#9ca3af', c: '#d1d5db', l: '#9ca3af' },
+    cny:      { name: 'New Year jacket', t: '#b91c1c', c: '#b91c1c', l: '#b91c1c', trim: '#facc15', buttons: '#facc15' },
   };
   function clothe(ch, x, y, o, row) {
     if (!'tcl'.includes(ch)) return FUR[ch];
@@ -122,25 +159,33 @@
     if (o.trim && row.last) return o.trim;
     return o[ch];
   }
+  const run = (x0, x1, y, c) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y, c]);
+  const HATS = {
+    santa: [...run(0, 8, 4, '#ffffff'), ...run(1, 7, 3, '#dc2626'), ...run(1, 6, 2, '#dc2626'), ...run(0, 4, 1, '#dc2626'), ...run(-1, 1, 0, '#dc2626'), [-2, 0, '#ffffff'], [-2, 1, '#ffffff']],
+    party: [...run(2, 6, 4, '#f59e0b'), ...run(3, 5, 3, '#3b82f6'), ...run(3, 5, 2, '#f59e0b'), [4, 1, '#3b82f6'], [4, 0, '#ef4444']],
+    witch: [...run(-1, 9, 4, '#4c1d95'), ...run(2, 6, 3, '#f59e0b'), ...run(3, 5, 2, '#4c1d95'), ...run(3, 4, 1, '#4c1d95'), ...run(1, 3, 0, '#4c1d95')],
+    crown: [...run(2, 6, 4, '#eab308'), ...run(2, 6, 3, '#eab308'), [2, 2, '#eab308'], [4, 2, '#eab308'], [6, 2, '#eab308'], [4, 3, '#dc2626']],
+  };
+  const BANDANA = [...run(0, 6, 11, '#dc2626'), ...run(2, 4, 12, '#dc2626'), [3, 13, '#dc2626']];
 
   // ---- compose a frame ------------------------------------------------------
-  function frame(pose, face, outfit) {
+  // ex: { hat, bandana, ball } extras drawn on top of the outfit
+  function frame(pose, face, outfit, ex = {}) {
     const b = BODIES[pose], grid = Array.from({ length: H }, (_, y) => (b.rows[y] || '').padEnd(W, '.').split(''));
     const head = HEAD.map(r => r.split(''));
     while (head.length < 13) head.push('.............'.split(''));
     for (const [x, y, ch] of FACES[face] || []) head[y][x] = ch;
     head.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.' && grid[b.hy + y] && b.hx + x < W) grid[b.hy + y][b.hx + x] = ch; }));
-    // per-row info for trims and ties
     const info = grid.map((r, y) => ({ firstC: r.indexOf('c'), last: !grid[y + 1] || !grid[y + 1].some(ch => 't' === ch) }));
     const px = [];
     grid.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') px.push([x, y, clothe(ch, x, y, outfit, info[y])]); }));
-    // accessories
-    if (outfit.hat) {
-      for (let x = -1; x <= 9; x++) px.push([b.hx + x, b.hy + 4, outfit.hat]);
-      for (let x = 1; x <= 7; x++) for (let y = 1; y <= 3; y++) px.push([b.hx + x, b.hy + y, outfit.hat]);
-    }
-    if (outfit.shades && face !== 'sleep' && face !== 'yawn') [[4, 7], [5, 7], [6, 7], [3, 6], [7, 6]].forEach(([x, y]) => px.push([b.hx + x, b.hy + y, '#111']));
-    if (outfit.scarf) for (let x = 0; x <= 6; x++) px.push([b.hx + x, b.hy + 11, outfit.scarf]);
+    const at = list => list.forEach(([x, y, c]) => { if (b.hy + y >= 0 && b.hy + y < H && b.hx + x >= 0 && b.hx + x < W) px.push([b.hx + x, b.hy + y, c]); });
+    if (ex.hat) at(HATS[ex.hat]);
+    else if (outfit.hat) { at(run(-1, 9, 4, outfit.hat)); for (let y = 1; y <= 3; y++) at(run(1, 7, y, outfit.hat)); }
+    if (outfit.shades && face !== 'sleep' && face !== 'yawn' && face !== 'chew' && face !== 'yum') at([[4, 7, '#111'], [5, 7, '#111'], [6, 7, '#111'], [3, 6, '#111'], [7, 6, '#111']]);
+    if (outfit.scarf) at(run(0, 6, 11, outfit.scarf));
+    else if (ex.bandana) at(BANDANA);
+    if (ex.ball) at([[9, 10, '#bef264'], [10, 10, '#ecfccb'], [11, 10, '#bef264'], [9, 11, '#a3e635'], [10, 11, '#a3e635'], [11, 11, '#a3e635'], [10, 12, '#84cc16']]);
     // soft outline around light pixels so white paws and shirts read on a white page
     const seen = new Set(px.map(([x, y]) => x + ',' + y)), line = [];
     const light = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3 > 200; };
@@ -149,80 +194,177 @@
     return line.concat(px);
   }
 
+  // small pixel sprites (bone, ball, butterfly) with an automatic dark outline
+  function pixCanvas(rows, colors, scale, outline) {
+    const w = rows[0].length + 2, h = rows.length + 2, c = document.createElement('canvas');
+    c.width = w; c.height = h; c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
+    paint(c, rows, colors, outline); return c;
+  }
+  function paint(c, rows, colors, outline) {
+    const g = c.getContext('2d'), at = (x, y) => (rows[y] || '')[x] || '.';
+    g.clearRect(0, 0, c.width, c.height);
+    for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= rows[0].length; x++) {
+      const ch = at(x, y);
+      if (ch !== '.') g.fillStyle = colors[ch];
+      else if (outline && [at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)].some(n => n !== '.')) g.fillStyle = outline;
+      else continue;
+      g.fillRect(x + 1, y + 1, 1, 1);
+    }
+  }
+  const BONE = [['xx.....xx', '.xhhhhhx.', '.xxxxxxx.', 'xx.....xx'], { x: '#e6bf92', h: '#f6dcbc' }, '#8a5a2b'];
+  const BALL = [['.ggg.', 'gllgg', 'glggg', 'ggggg', '.ggg.'], { g: '#a3e635', l: '#ecfccb' }, '#4d7c0f'];
+  const FLY = [[['oo...oo', 'oookooo', '.ookoo.', 'oo.k.oo'], ['.......', '..oko..', '..oko..', '...k...']], { o: '#f97316', k: '#1f2937' }];
+
+  // ---- storage --------------------------------------------------------------
+  const store = s => ({
+    get(k, d) { try { const v = s.getItem('cersei-' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { s.setItem('cersei-' + k, JSON.stringify(v)); } catch { } },
+  });
+  const LS = store(localStorage), SS = store(sessionStorage);
+  const params = new URLSearchParams(location.search);
+
+  // ---- time, holidays, visits, friendship -----------------------------------
+  function partOfDay() { const h = new Date().getHours(); return h < 5 || h >= 23 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'day' : 'evening'; }
+  function holiday(d = new Date()) {
+    const m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12 && day <= 26) return 'xmas';
+    if ((m === 12 && day === 31) || (m === 1 && day <= 2)) return 'newyear';
+    const cny = { 2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13', 2030: '2030-02-03', 2031: '2031-01-23' }[d.getFullYear()];
+    if (cny) { const diff = (d - new Date(cny + 'T00:00')) / 864e5; if (diff >= -2 && diff < 8) return 'cny'; }
+    if (m === 10 && day >= 24) return 'halloween';
+    return null;
+  }
+  const HOL = params.get('holiday') || holiday();
+
+  const LEVELS = [0, 8, 25, 60], NAMES = ['new friend', 'friend', 'buddy', 'best friend'];
+  const LEVEL_UP = [, 'We\'re <b>friends</b> now. Double-click me. I know a trick.',
+    '<b>Buddies!</b> I learned new tricks. And I got a bandana.', '<b>Best friends.</b> I\'d share my treats with you. Probably.'];
+  let love = LS.get('love', 0);
+  const level = () => LEVELS.filter(t => love >= t).length - 1;
+  function addLove(n) {
+    const before = level(); love = Math.round((love + n) * 10) / 10; LS.set('love', love);
+    if (level() > before) setTimeout(() => { quip(LEVEL_UP[level()], 4500); hearts(5); }, 2400);
+  }
+  let visits = LS.get('visits', 0);
+  if (!SS.get('counted', false)) { visits++; LS.set('visits', visits); SS.set('counted', true); if (visits > 1) addLove(3); }
+  setInterval(() => { if (!document.hidden) addLove(1); }, 120000);   // keeping her company counts too
+
   // ---- DOM ------------------------------------------------------------------
   const css = `
   .cersei { position: fixed; bottom: 2px; left: 0; z-index: 900; width: ${W * S}px; height: ${H * S}px; cursor: grab; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; transform-origin: 60% 10%; }
   .cersei.held { cursor: grabbing; }
-  .cersei-jar { position: fixed; right: 10px; bottom: 8px; z-index: 899; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff;
-    display: grid; place-items: center; cursor: grab; opacity: .65; transition: opacity .2s, transform .2s; touch-action: none; -webkit-tap-highlight-color: transparent; }
-  .cersei-jar:hover, .cersei-jar:focus-visible { opacity: 1; transform: translateY(-2px); }
-  .cersei-jar canvas, .cersei-treat canvas { image-rendering: pixelated; display: block; }
-  .cersei-treat { position: fixed; left: 0; bottom: 2px; z-index: 898; pointer-events: none; transition: opacity .3s; }
-  .cersei-heart { position: fixed; z-index: 901; color: #ef8fa4; font: 700 14px/1 sans-serif; pointer-events: none; animation: heart 1.1s ease-out forwards; }
-  @keyframes heart { to { transform: translate(var(--dx), -34px) scale(1.3); opacity: 0; } }
   .cersei canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 2px 0 rgba(0,0,0,.08)); }
   .cersei .zz { position: absolute; top: -6px; right: 4px; font: 700 11px/1 ui-monospace, Menlo, monospace; color: #94a3b8; opacity: 0; transition: opacity .4s; pointer-events: none; }
   .cersei.sleeping .zz { opacity: 1; animation: zz 2.4s ease-in-out infinite; }
   @keyframes zz { 50% { transform: translate(4px, -6px); } }
+  .cersei-toy { position: fixed; bottom: 8px; z-index: 899; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff;
+    display: grid; place-items: center; cursor: grab; opacity: .65; transition: opacity .2s, transform .2s; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .cersei-toy:hover, .cersei-toy:focus-visible { opacity: 1; transform: translateY(-2px); }
+  .cersei-toy.out canvas { opacity: .2; }
+  .cersei-toy canvas, .cersei-item canvas { image-rendering: pixelated; display: block; }
+  .cersei-item { position: fixed; left: 0; bottom: 2px; z-index: 898; pointer-events: none; transition: opacity .3s; }
+  .cersei-heart { position: fixed; z-index: 901; color: #ef8fa4; font: 700 14px/1 sans-serif; pointer-events: none; animation: heart 1.1s ease-out forwards; }
+  @keyframes heart { to { transform: translate(var(--dx), -34px) scale(1.3); opacity: 0; } }
   .cersei-say { position: fixed; z-index: 901; max-width: 230px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #e5e5e5;
     box-shadow: 0 10px 28px -12px rgba(0,0,0,.3); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #222;
     opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
   .cersei-say.on { opacity: 1; transform: none; pointer-events: auto; }
   .cersei-say b { font-weight: 600; }
   .cersei-say a { display: inline-block; margin-top: 6px; font-weight: 600; color: #111; text-decoration: none; border-bottom: 1px solid #111; }
-  @media print { .cersei, .cersei-say, .cersei-jar, .cersei-treat { display: none; } }`;
+  @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item { display: none; } }`;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const el = Object.assign(document.createElement('div'), { className: 'cersei', title: 'Cersei' });
-  el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Cersei the dog. Click her.'); el.tabIndex = 0;
+  el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Cersei the dog. Click to talk, double-click for a trick.'); el.tabIndex = 0;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const zz = Object.assign(document.createElement('span'), { className: 'zz', textContent: 'z Z' });
   el.append(cv, zz);
   const say = Object.assign(document.createElement('div'), { className: 'cersei-say' });
   document.body.append(el, say);
   const ctx = cv.getContext('2d');
+  function toy(label, sprite, right) {
+    const b = Object.assign(document.createElement('button'), { className: 'cersei-toy', type: 'button', title: label });
+    b.setAttribute('aria-label', label); b.style.right = right + 'px';
+    b.appendChild(pixCanvas(...sprite.slice(0, 2), 2, sprite[2])); document.body.appendChild(b); return b;
+  }
+  const jar = toy('Give Cersei a treat', BONE, 10);
+  const ballBtn = toy('Throw Cersei a ball', BALL, 50);
 
   // ---- state ----------------------------------------------------------------
+  // walk / run (to a treat) / fetch (to the ball) / carry (ball back) / chase (mouse, butterfly)
+  // sit / lie / sleep / held / fall / eat / pet / trick
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MOVING = { walk: 42, run: 190, fetch: 200, carry: 70, chase: 160 };
   let x = Math.max(8, innerWidth * 0.08), dir = 1, target = x, pose = 'sit', face = 'normal';
-  let state = 'sit', until = performance.now() + 2500, step = 0, lastStep = 0, held = 0, outfit = OUTFITS.tee, baseOutfit = OUTFITS.tee;
-  let weather = null;
-  let y = 0, vy = 0, rot = 0;          // height above the floor while held or falling
-  const G = 2600;                      // gravity, px/s²
-  const maxX = () => innerWidth - W * S - 48;   // leave room for the treat jar
-
-  function draw() {
-    const p = state === 'walk' || state === 'run' ? (step % 2 ? 'walk2' : 'walk1') : pose;
-    ctx.clearRect(0, 0, W, H);
-    for (const [px, py, c] of frame(p, face, outfit)) { ctx.fillStyle = c; ctx.fillRect(px, py, 1, 1); }
-    el.style.transform = `translate(${x}px, ${-y}px) rotate(${rot}deg)`;
-    cv.style.transform = dir < 0 ? 'scaleX(-1)' : '';
-    el.classList.toggle('sleeping', state === 'sleep');
-  }
+  let state = 'sit', until = performance.now() + 2500, step = 0, lastStep = 0, holdUntil = 0;
+  let outfit = OUTFITS.tee, baseOutfit = OUTFITS.tee, weather = null;
+  let y = 0, vy = 0, rot = 0, hop = 0, flipY = false, arrive = null, chase = null, trick = null, carrying = false;
+  const G = 2600;                                   // gravity, px/s²
+  const maxX = () => innerWidth - W * S - 92;       // leave room for the toys
+  const clampX = v => Math.min(innerWidth - W * S - 4, Math.max(4, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const free = () => ['walk', 'sit', 'lie', 'sleep'].includes(state);   // doing nothing she'd mind being interrupted from
+  const awake = () => free() && state !== 'sleep';
+  const mid = () => x + W * S / 2;
+
+  function extras() {
+    const hat = HOL === 'xmas' ? 'santa' : HOL === 'newyear' ? 'party' : HOL === 'halloween' ? 'witch' : level() >= 3 ? 'crown' : null;
+    return { hat, bandana: level() >= 2 && !outfit.tie, ball: carrying };
+  }
+  function draw() {
+    const p = state in MOVING ? (step % 2 ? 'walk2' : 'walk1') : pose;
+    ctx.clearRect(0, 0, W, H);
+    for (const [px, py, c] of frame(p, face, outfit, extras())) { ctx.fillStyle = c; ctx.fillRect(px, py, 1, 1); }
+    el.style.transform = `translate(${x}px, ${-(y + hop)}px) rotate(${rot}deg)`;
+    cv.style.transform = (flipY ? `translateY(${9 * S}px) scaleY(-1) ` : '') + (dir < 0 ? 'scaleX(-1)' : '');
+    el.classList.toggle('sleeping', state === 'sleep');
+  }
+  function set(s, f, ms, now) { state = s; pose = s; face = f; until = now + ms; flipY = false; hop = 0; }
+  function walkTo(t, then) { target = clampX(t); dir = target > x ? 1 : -1; state = 'walk'; arrive = then || null; }
+  function yawnToSleep(now) {
+    set('sit', 'yawn', 1300, now);
+    setTimeout(() => state === 'sit' && face === 'yawn' && set('sleep', 'sleep', rnd(9000, 15000), performance.now()), 1300);
+  }
+
+  // what she does when nobody is playing with her
+  let lastEat = 0, askedAt = 0;
+  const loadedAt = Date.now();
   function next(now) {
-    const r = Math.random();
-    if (state === 'sleep') { set('sit', 'yawn', 1400, now); return; }
-    if (r < 0.5 && !reduce) {
-      target = Math.min(maxX(), Math.max(8, x + pick([-1, 1]) * rnd(120, innerWidth * 0.6)));
-      dir = target > x ? 1 : -1; state = 'walk'; face = Math.random() < 0.3 ? 'happy' : 'normal'; return;
+    const r = Math.random(), night = partOfDay() === 'night';
+    if (state === 'sleep') { if (night && r < 0.7) set('sleep', 'sleep', rnd(10000, 16000), now); else set('sit', 'yawn', 1400, now); return; }
+    if (night && r < 0.55) { yawnToSleep(now); return; }
+    if (Date.now() - lastEat < 60000 && r < 0.3) { startTrick('roll', now); return; }   // happy after a snack: a roll on the floor
+    if (Date.now() - Math.max(lastEat, loadedAt) > 240000 && Date.now() - askedAt > 180000 && r < 0.35 && !reduce) {
+      askedAt = Date.now();   // hungry: go sit by the jar and stare at it
+      walkTo(maxX(), n => { dir = 1; set('sit', 'look', 6000, n); quip(pick(['Is that jar… full?', 'I smell bones over there.', 'Not hungry. Just looking at the jar.'])); });
+      return;
     }
+    if (r < 0.5 && !reduce) { walkTo(Math.min(maxX(), Math.max(8, x + pick([-1, 1]) * rnd(120, innerWidth * 0.6)))); face = Math.random() < 0.3 ? 'happy' : 'normal'; return; }
     if (r < 0.75) set('sit', pick(['normal', 'happy', 'look', 'lick']), rnd(2500, 5000), now);
     else if (r < 0.9) set('lie', pick(['normal', 'happy', 'look']), rnd(4000, 7000), now);
-    else { set('sit', 'yawn', 1300, now); setTimeout(() => state === 'sit' && face === 'yawn' && set('sleep', 'sleep', rnd(8000, 14000), performance.now()), 1300); }
+    else yawnToSleep(now);
     // now and then she changes clothes
-    if (Math.random() < 0.12 && baseOutfit !== OUTFITS.raincoat) outfit = pick([baseOutfit, baseOutfit, OUTFITS.tee, OUTFITS.shirt, OUTFITS.stripes, OUTFITS.suit, OUTFITS.sweater]);
+    if (Math.random() < 0.12 && baseOutfit !== OUTFITS.raincoat && baseOutfit !== OUTFITS.cny)
+      outfit = pick([baseOutfit, baseOutfit, OUTFITS.tee, OUTFITS.shirt, OUTFITS.stripes, OUTFITS.suit, OUTFITS.sweater, OUTFITS.hoodie]);
   }
-  function set(s, f, ms, now) { state = s; pose = s === 'sleep' ? 'sleep' : s; face = f; until = now + ms; }
 
   let last = performance.now();
   function tick(now) {
     const dt = Math.min(64, now - last); last = now;
-    if (state === 'walk' || state === 'run') {
-      const run = state === 'run', d = target - x, stepPx = (run ? 190 : 42) * dt / 1000;
-      if (now - lastStep > (run ? 95 : 170)) { step++; lastStep = now; }
-      if (Math.abs(d) <= stepPx || reduce) { x = target; run ? startEat(now) : set('sit', 'normal', rnd(1500, 3500), now); }
-      else x += Math.sign(d) * stepPx;
+    if (state in MOVING) {
+      if (state === 'chase') {
+        target = clampX(chase.get());
+        if (now > chase.until || (chase.gone && chase.gone())) endChase(now);
+        else hop = chase.hop && Math.abs(target - x) < 30 ? Math.max(0, Math.sin(now / 110)) * 12 : 0;
+      }
+      if (state === 'fetch') target = ballTarget();
+      if (state in MOVING) {
+        const d = target - x, stepPx = MOVING[state] * dt / 1000;
+        if (state === 'chase' || state === 'walk' || state === 'carry') { if (Math.abs(d) > 4) dir = Math.sign(d); }
+        if (now - lastStep > (MOVING[state] > 100 ? 95 : 170)) { if (Math.abs(d) > 0.5) step++; lastStep = now; }
+        if (Math.abs(d) <= stepPx || reduce) { x = target; arrived(now); }
+        else x += Math.sign(d) * stepPx;
+      }
     } else if (state === 'held') {
       rot *= 0.9;
     } else if (state === 'fall') {
@@ -231,39 +373,103 @@
     } else if (state === 'eat') {
       face = Math.floor(now / 170) % 2 ? 'chew' : 'normal';
       if (now > until) finishEat(now);
-    } else if (now > until && now > held) next(now);
-    if (free() && !full() && treats.some(t => t.landed)) goTreat();
-    // blink
+    } else if (state === 'pet') {
+      face = 'yum';
+      if (now - petHeart > 650) { petHeart = now; hearts(1); }
+      if (now > until) endPet(now);
+    } else if (state === 'trick') {
+      runTrick(now);
+    } else {
+      followMouse(now);
+      if (now > until && now > holdUntil) next(now);
+    }
+    // things worth dropping everything for
+    if (free() || state === 'chase') {
+      if (!full() && treats.some(t => t.landed)) { chase = null; goTreat(); }
+      else if (ball.out && !carrying) { chase = null; hide(); state = 'fetch'; face = 'happy'; holdUntil = 0; }
+    }
     if ((face === 'normal' || face === 'look') && Math.random() < 0.006) { const f = face; face = 'blink'; setTimeout(() => { if (face === 'blink') face = f; }, 140); }
-    x = Math.min(Math.max(4, x), innerWidth - W * S - 4);
-    tickTreats(dt);
+    if (state !== 'held') x = clampX(x);
+    tickItems(now, dt);
     draw(); placeSay();
     requestAnimationFrame(tick);
   }
+  function arrived(now) {
+    if (state === 'walk') { const f = arrive; arrive = null; f ? f(now) : set('sit', 'normal', rnd(1500, 3500), now); }
+    else if (state === 'run') startEat(now);
+    else if (state === 'fetch') { if (ball.rest) pickUp(now); }
+    else if (state === 'carry') dropBall(now);
+    // chase: stay on target until it moves or the time runs out
+  }
+
+  // ---- eyes on the mouse; chase it when it zooms past -----------------------
+  const mouse = { x: -1e4, y: 0, t: 0, fastT: 0 };
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const now = performance.now(), dtm = now - mouse.t, d = Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y);
+    if (dtm < 60 && d / Math.max(dtm, 1) > 2.4) mouse.fastT = now;
+    Object.assign(mouse, { x: e.clientX, y: e.clientY, t: now });
+  }, { passive: true });
+  let chaseCool = 0;
+  function followMouse(now) {
+    if ((state !== 'sit' && state !== 'lie') || now - mouse.t > 2500) return;
+    const dx = mouse.x - mid(), near = innerHeight - mouse.y < 260, onHer = Math.abs(dx) < W * S / 2 && innerHeight - mouse.y < H * S + 8;
+    if (Math.abs(dx) < 380 && Math.abs(dx) > 16) dir = dx > 0 ? 1 : -1;
+    if (now - mouse.fastT < 120 && near && !onHer && Math.abs(dx) < 420 && now > chaseCool && !reduce)
+      startChase({ get: () => mouse.x - W * S / 2, until: now + 1500 }, now);
+  }
+  function startChase(c, now) { chase = c; state = 'chase'; face = 'happy'; holdUntil = 0; chaseCool = now + 7000; flipY = false; }
+  function endChase(now) { const c = chase; chase = null; hop = 0; set('sit', 'look', rnd(1200, 2200), now); c && c.done && c.done(); }
+
+  // ---- butterflies -----------------------------------------------------------
+  let fly = null;
+  function spawnFly() {
+    setTimeout(spawnFly, rnd(50000, 100000));
+    if (fly || document.hidden || reduce || !awake()) return;
+    const left = Math.random() < 0.5, c = pixCanvas(FLY[0][0], FLY[1], S);
+    const e = Object.assign(document.createElement('div'), { className: 'cersei-item' }); e.appendChild(c); document.body.appendChild(e);
+    fly = { x: left ? -24 : innerWidth + 24, v: (left ? 1 : -1) * rnd(70, 95), h: rnd(40, 70), t0: performance.now(), e, c };
+    startChase({ get: () => fly ? fly.x - W * S / 2 : x, until: performance.now() + 25000, gone: () => !fly, hop: true,
+      done: () => Math.random() < 0.4 && quip(pick(['So close.', 'Next time, butterfly.'])) }, performance.now());
+  }
+  setTimeout(spawnFly, rnd(20000, 40000));
+  function tickFly(now, dt) {
+    if (!fly) return;
+    fly.x += fly.v * dt / 1000;
+    if (Math.abs(fly.x - mid()) < 60) fly.h += 30 * dt / 1000;   // stays just out of reach
+    const h = fly.h + Math.sin((now - fly.t0) / 280) * 12;
+    paint(fly.c, FLY[0][Math.floor(now / 140) % 2], FLY[1]);
+    fly.e.style.transform = `translate(${fly.x}px, ${-h}px)`;
+    if (fly.x < -40 || fly.x > innerWidth + 40) { fly.e.remove(); fly = null; }
+  }
 
   // ---- talking --------------------------------------------------------------
-  const clicks = () => +(sessionStorage.getItem('cersei-clicks') || 0);
   function flipTo(side, sel) {
     const btn = document.querySelector(`[data-go="${side}"]`), wait = document.body.dataset.side === side ? 0 : 800;
     if (wait) btn && btn.click();
     setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), wait);
   }
   function lines() {
+    const night = partOfDay() === 'night';
+    const hello = (night ? 'Mm… it\'s late. I\'m <b>Cersei</b>. Shh, Zoe\'s asleep.' : 'Woof! I\'m <b>Cersei</b>. I live with Zoe.')
+      + (visits > 1 ? ` Visit #${visits}. You're my <b>${NAMES[level()]}</b>.` : '');
     const w = weather ? `It's ${Math.round(weather.temp)}°F${weather.rain ? ' and raining' : ''} in LA, so today it's the <b>${outfit.name}</b>.` : `Today it's the <b>${outfit.name}</b>. I picked it myself.`;
     return [
-      { text: 'Woof! I\'m <b>Cersei</b>. I live with Zoe.', face: 'happy' },
+      { text: hello, face: night ? 'blink' : 'happy' },
       { text: w, face: 'look' },
       { text: 'Zoe builds finance tools in her spare time. Want to see?', link: ['See her projects', () => flipTo('a', '#projects')], face: 'happy' },
       { text: 'We\'ve driven a lot of miles together. I always get the back seat.', link: ['Our road trips', () => flipTo('b', '#trips-h')], face: 'lick' },
       { text: 'She\'s friendlier on LinkedIn than I am with the mailman.', link: ['Say hi', 'https://www.linkedin.com/in/ziyuli23'], face: 'happy' },
+      { text: 'Psst. Rub my head, toss me a bone, or throw the ball. Once we\'re friends, double-click me.', face: 'lick' },
       { text: 'Okay. Nap time.', face: 'yawn', nap: true },
     ];
   }
   let hideT;
   function talk() {
-    const n = clicks(); sessionStorage.setItem('cersei-clicks', n + 1);
-    const L = lines()[n % 6];
-    state = 'sit'; pose = 'sit'; face = L.face; held = performance.now() + 5000; until = held;
+    if (!free()) return;
+    const n = SS.get('clicks', 0); SS.set('clicks', n + 1);
+    const all = lines(), L = all[n % all.length];
+    state = 'sit'; pose = 'sit'; face = L.face; holdUntil = performance.now() + 5000; until = holdUntil;
     say.innerHTML = `<div>${L.text}</div>`;
     if (L.link) {
       const a = document.createElement('a'); a.textContent = L.link[0] + ' →';
@@ -273,7 +479,8 @@
     }
     say.classList.add('on'); placeSay();
     clearTimeout(hideT); hideT = setTimeout(hide, L.link ? 6500 : 3800);
-    if (L.nap) setTimeout(() => { if (!free()) return; hide(); set('sleep', 'sleep', 12000, performance.now()); held = 0; }, 1500);
+    if (L.nap) setTimeout(() => { if (!free()) return; hide(); set('sleep', 'sleep', 12000, performance.now()); holdUntil = 0; }, 1500);
+    addLove(0.3);
   }
   function hide() { say.classList.remove('on'); }
   function quip(text, ms = 2600) {
@@ -283,25 +490,56 @@
   function placeSay() {
     if (!say.classList.contains('on')) return;
     const w = say.offsetWidth, h = say.offsetHeight;
-    say.style.left = Math.min(innerWidth - w - 8, Math.max(8, x + W * S / 2 - w / 2)) + 'px';
-    say.style.top = Math.max(8, innerHeight - H * S - h - 12 - y) + 'px';
+    say.style.left = Math.min(innerWidth - w - 8, Math.max(8, mid() - w / 2)) + 'px';
+    say.style.top = Math.max(8, innerHeight - H * S - h - 12 - y - hop) + 'px';
   }
-  let dragged = false;
-  el.addEventListener('click', () => { if (dragged) { dragged = false; return; } if (free()) talk(); });
+  function hearts(n = 3) {
+    for (let i = 0; i < n; i++) setTimeout(() => {
+      const h = Object.assign(document.createElement('span'), { className: 'cersei-heart', textContent: '♥' });
+      h.style.left = x + W * S * (dir > 0 ? 0.8 : 0.2) + rnd(-8, 8) + 'px'; h.style.top = innerHeight - H * S - 4 - y + 'px';
+      h.style.setProperty('--dx', rnd(-14, 14) + 'px');
+      document.body.appendChild(h); setTimeout(() => h.remove(), 1200);
+    }, i * 160);
+  }
 
-  // ---- pick her up ----------------------------------------------------------
-  let drag = null;
+  // one click talks, two quick clicks ask for a trick
+  let dragged = false, lastClick = 0, clickT;
+  el.addEventListener('click', () => {
+    if (dragged) { dragged = false; return; }
+    const now = performance.now();
+    if (now - lastClick < 320) { clearTimeout(clickT); lastClick = 0; askTrick(now); return; }
+    lastClick = now; clickT = setTimeout(talk, 300);
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); }
+    if (e.key === 't') askTrick(performance.now());
+  });
+
+  // ---- pick her up, or pet her ----------------------------------------------
+  // Mouse: drag to lift, rub back and forth to pet. Touch: drag to lift, press and hold to pet.
+  let drag = null, petDist = 0, petLast = 0, petHeart = 0, petLoveAt = -1e9;
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0 || state === 'fall') return;
-    drag = { sx: e.clientX, sy: e.clientY, ox: e.clientX - x, oy: innerHeight - e.clientY - y, moved: false };
+    drag = { sx: e.clientX, sy: e.clientY, ox: e.clientX - x, oy: innerHeight - e.clientY - y, moved: false, pet: false };
     el.setPointerCapture(e.pointerId);
+    if (e.pointerType !== 'mouse') drag.petT = setTimeout(() => { if (drag && !drag.moved && (free() || state === 'pet')) { drag.pet = true; startPet(performance.now()); } }, 500);
   });
   el.addEventListener('pointermove', e => {
-    if (!drag) return;
+    const now = performance.now();
+    if (!drag) {   // hovering: rubbing her counts as petting
+      if (e.pointerType !== 'mouse') return;
+      petDist = petDist * Math.exp(-(now - petLast) / 500) + Math.hypot(e.movementX, e.movementY); petLast = now;
+      if (state === 'pet') until = now + 700;
+      else if (petDist > 160 && free()) startPet(now);
+      return;
+    }
+    if (drag.pet) { until = now + 900; return; }
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
-      drag.moved = true; hide(); state = 'held'; pose = 'walk2'; face = 'look'; held = 0;
-      el.classList.add('held'); if (runTreat) runTreat = null;
+      clearTimeout(drag.petT); drag.moved = true; hide();
+      if (carrying) { carrying = false; Object.assign(ball, { x: mid() - BW / 2, y, vx: 0, vy: 0, rest: false }); ball.e.style.display = ''; }
+      state = 'held'; pose = 'walk2'; face = 'look'; holdUntil = 0; flipY = false; hop = 0; chase = null; trick = null; runTreat = null;
+      el.classList.add('held');
     }
     const nx = e.clientX - drag.ox;
     rot = Math.max(-28, Math.min(28, rot + (nx - x) * 0.9));
@@ -309,7 +547,10 @@
   });
   const drop = () => {
     if (!drag) return;
-    if (drag.moved) { dragged = true; setTimeout(() => { dragged = false; }, 50); state = 'fall'; vy = 0; face = y > 60 ? 'yawn' : 'look'; }
+    clearTimeout(drag.petT);
+    if (drag.moved) { state = 'fall'; vy = 0; face = y > 60 ? 'yawn' : 'look'; }
+    if (drag.moved || drag.pet) { dragged = true; setTimeout(() => { dragged = false; }, 60); }
+    if (drag.pet) until = performance.now();
     drag = null; el.classList.remove('held');
   };
   el.addEventListener('pointerup', drop);
@@ -319,52 +560,99 @@
     set('sit', 'look', rnd(1200, 2000), now);
     if (drops++ % 2 === 0) quip(pick(['Whee!', 'Again! Again!', 'I prefer the floor.', 'Next time, a treat first.', 'Okay, that was fun.']));
   }
-  const free = () => !['held', 'fall', 'eat', 'run'].includes(state);
-
-  // ---- treats ---------------------------------------------------------------
-  // A small jar in the corner. Click it and she gets a bone tossed her way, or drag a bone out and drop it anywhere.
-  const BONE = ['xx.....xx', '.xxxxxxx.', '.xxxxxxx.', 'xx.....xx'];
-  function boneCanvas(scale) {
-    const c = document.createElement('canvas'); c.width = 11; c.height = 6;
-    c.style.width = 11 * scale + 'px'; c.style.height = 6 * scale + 'px';
-    const g = c.getContext('2d'), on = (x, y) => BONE[y] && BONE[y][x] === 'x';
-    for (let y = -1; y <= 4; y++) for (let x = -1; x <= 9; x++) {
-      if (on(x, y)) g.fillStyle = y === 1 && x > 1 && x < 7 ? '#f6dcbc' : '#e6bf92';
-      else if (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1)) g.fillStyle = '#8a5a2b';
-      else continue;
-      g.fillRect(x + 1, y + 1, 1, 1);
-    }
-    return c;
+  function startPet(now) {
+    hide(); pose = state === 'lie' || state === 'sleep' ? 'lie' : 'sit';
+    state = 'pet'; face = 'yum'; until = now + 700; holdUntil = 0; petHeart = now;
   }
-  const TW = 11 * S, TH = 6 * S;
-  const jar = Object.assign(document.createElement('button'), { className: 'cersei-jar', type: 'button', title: 'Give Cersei a treat' });
-  jar.setAttribute('aria-label', 'Give Cersei a treat');
-  jar.appendChild(boneCanvas(2));
-  document.body.appendChild(jar);
+  function endPet(now) {
+    petDist = 0; set('sit', 'happy', 2200, now);
+    if (now - petLoveAt > 15000) {
+      petLoveAt = now; addLove(2);
+      if (Math.random() < 0.5) quip(pick(['More scratches, please.', 'Right behind the ears. Perfect.', 'You\'re good at this.']));
+    }
+  }
 
+  // ---- tricks ---------------------------------------------------------------
+  function askTrick(now) {
+    if (!free()) return;
+    let name;
+    if (HOL === 'cny' && !SS.get('begged', false)) { name = 'beg'; SS.set('begged', true); }
+    else if (level() < 1) { set('sit', 'look', 2600, now); quip('We just met. Pet me, or share a treat first?'); return; }
+    else {
+      const pool = ['paw', 'spin', ...(level() >= 2 ? ['dead', 'roll'] : []), ...(level() >= 3 ? ['beg'] : [])].filter(t => t !== lastTrick);
+      name = pick(pool);
+    }
+    hide(); startTrick(name, now);
+  }
+  let lastTrick = null;
+  function startTrick(name, now) { lastTrick = name; trick = { name, t0: now, d0: dir, said: false }; state = 'trick'; holdUntil = 0; }
+  function runTrick(now) {
+    const t = now - trick.t0, line = s => { if (!trick.said) { trick.said = true; quip(s, 1900); } };
+    switch (trick.name) {
+      case 'paw':   // shake
+        pose = 'paw'; face = 'happy'; line('Nice to meet you.');
+        if (t > 1900) endTrick(now); break;
+      case 'spin':
+        pose = Math.floor(t / 110) % 2 ? 'walk2' : 'walk1'; face = 'happy';
+        dir = Math.floor(t / 220) % 2 ? -trick.d0 : trick.d0; hop = Math.abs(Math.sin(t / 140)) * 8;
+        if (t > 1320) endTrick(now); break;
+      case 'dead':   // play dead, then not
+        pose = 'lie'; face = t < 400 ? 'look' : 'sleep'; flipY = t >= 400;
+        if (t > 2500) { endTrick(now); quip('…just kidding!', 1600); } break;
+      case 'roll':   // side, back, other side, back
+        { const ph = Math.floor(t / 210); pose = 'lie'; face = 'happy'; flipY = ph % 2 === 1; dir = Math.floor((ph + 1) / 2) % 2 ? -trick.d0 : trick.d0; }
+        if (t > 1680) { endTrick(now); hearts(2); } break;
+      case 'beg':   // both paws up: please, or 作揖 at the New Year
+        pose = 'beg'; face = 'happy'; hop = Math.floor(t / 260) % 2 ? 3 : 0;
+        line(HOL === 'cny' ? 'Happy New Year! 新年快乐!' : 'Pretty please?');
+        if (t > 2300) endTrick(now); break;
+      default: endTrick(now);
+    }
+  }
+  function endTrick(now) { trick = null; dir = dir || 1; set('sit', 'happy', rnd(1500, 2500), now); }
+
+  // ---- treats and the ball --------------------------------------------------
+  const TW = (BONE[0][0].length + 2) * S, BW = (BALL[0][0].length + 2) * S;
   const treats = [];
   let runTreat = null;
-  function makeTreat(tx, ty, vx, vup) {
-    const t = { x: tx, y: ty, vx, vy: vup, landed: false, held: false, el: document.createElement('div') };
-    t.el.className = 'cersei-treat'; t.el.appendChild(boneCanvas(S)); document.body.appendChild(t.el);
-    treats.push(t); placeTreat(t); return t;
+  function item(sprite) {
+    const e = Object.assign(document.createElement('div'), { className: 'cersei-item' });
+    e.appendChild(pixCanvas(...sprite.slice(0, 2), S, sprite[2])); document.body.appendChild(e); return e;
   }
-  function placeTreat(t) { t.el.style.transform = `translate(${t.x}px, ${-t.y}px)`; }
+  const place = o => { o.e.style.transform = `translate(${o.x}px, ${-o.y}px)`; };
+  function makeTreat(tx, ty, vx, vup) {
+    const t = { x: tx, y: ty, vx, vy: vup, landed: false, held: false, e: item(BONE) };
+    treats.push(t); place(t); return t;
+  }
   function removeTreat(t) {
     const i = treats.indexOf(t); if (i >= 0) treats.splice(i, 1);
-    t.el.style.opacity = 0; setTimeout(() => t.el.remove(), 300);
+    t.e.style.opacity = 0; setTimeout(() => t.e.remove(), 300);
   }
-  function tickTreats(dt) {
+  // shared physics: falls, bounces off the sides; the ball also bounces and rolls
+  function physics(o, dt, w, bouncy) {
+    o.vy -= G * dt / 1000; o.x += o.vx * dt / 1000; o.y += o.vy * dt / 1000;
+    if (o.x < 4) { o.x = 4; o.vx = -o.vx * 0.5; }
+    if (o.x > innerWidth - w - 4) { o.x = innerWidth - w - 4; o.vx = -o.vx * 0.5; }
+    if (o.y <= 0) {
+      o.y = 0;
+      if (bouncy && o.vy < -140) { o.vy = -o.vy * 0.45; o.vx *= 0.8; }
+      else { o.vy = 0; o.vx *= bouncy ? Math.max(0, 1 - 2.2 * dt / 1000) : 0; }
+      return Math.abs(o.vx) < 6 && o.vy === 0;
+    }
+    return false;
+  }
+  function tickItems(now, dt) {
     for (const t of treats) {
       if (t.held || t.landed) continue;
-      t.vy -= G * dt / 1000; t.x += t.vx * dt / 1000; t.y += t.vy * dt / 1000;
-      if (t.x < 4) { t.x = 4; t.vx = -t.vx * 0.4; }
-      if (t.x > innerWidth - TW - 4) { t.x = innerWidth - TW - 4; t.vx = -t.vx * 0.4; }
-      if (t.y <= 0) { t.y = 0; t.landed = true; t.vx = 0; onLand(t); }
-      placeTreat(t);
+      if (physics(t, dt, TW, false)) { t.landed = true; onLand(t); }
+      place(t);
     }
+    if (ball.out && !carrying && !ball.rest) { if (physics(ball, dt, BW, true)) ball.rest = true; place(ball); }
+    tickFly(now, dt);
   }
-  function toss() {   // from the jar, in an arc toward the middle of the page
+
+  // treats: click the jar to toss one, or drag one out and drop it
+  function toss() {
     const r = jar.getBoundingClientRect();
     makeTreat(r.left, innerHeight - r.top, -rnd(160, Math.min(520, innerWidth * 0.6)), rnd(520, 760));
   }
@@ -380,7 +668,7 @@
       if (Math.hypot(e.clientX - jarDrag.sx, e.clientY - jarDrag.sy) < 6) return;
       jarDrag.t = makeTreat(0, 0, 0, 0); jarDrag.t.held = true;
     }
-    const t = jarDrag.t; t.x = e.clientX - TW / 2; t.y = Math.max(0, innerHeight - e.clientY - TH / 2); placeTreat(t);
+    const t = jarDrag.t; t.x = e.clientX - TW / 2; t.y = Math.max(0, innerHeight - e.clientY - 3 * S); place(t);
   });
   const jarUp = () => {
     if (!jarDrag) return;
@@ -392,19 +680,21 @@
   jar.addEventListener('click', e => { if (e.detail === 0) toss(); });   // keyboard
 
   // fullness: five treats in three minutes is enough for a small dog
-  const eaten = () => JSON.parse(sessionStorage.getItem('cersei-treats') || '[]').filter(t => Date.now() - t < 180000);
+  const eaten = () => SS.get('treats', []).filter(t => Date.now() - t < 180000);
   const full = () => eaten().length >= 5;
   function onLand(t) {
     if (!full()) return;   // tick() sends her running when she is free
     if (free()) { set('sit', 'look', 3000, performance.now()); dir = t.x > x ? 1 : -1; quip(pick(['I\'m stuffed. Saving that for later.', 'Maybe in a bit. My tummy is full.'])); }
     setTimeout(() => removeTreat(t), 4000);
   }
+  // where to stand so her mouth is over something at screen x = cx, facing it
+  function mouthAt(cx) { const goRight = cx >= mid(); return { dir: goRight ? 1 : -1, x: clampX(goRight ? cx - 30 * S : cx - 2 * S) }; }
   function goTreat() {
     const t = treats.filter(t => t.landed).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-    const cx = t.x + TW / 2, right = cx - 30 * S, left = cx - 2 * S;   // where her mouth lines up, facing each way
+    const cx = t.x + TW / 2, right = cx - 30 * S, left = cx - 2 * S;
     const goRight = Math.abs(right - x) <= Math.abs(left - x);
-    dir = goRight ? 1 : -1; target = Math.min(innerWidth - W * S - 4, Math.max(4, goRight ? right : left));
-    hide(); runTreat = t; state = 'run'; face = 'happy'; held = 0;
+    dir = goRight ? 1 : -1; target = clampX(goRight ? right : left);
+    hide(); runTreat = t; state = 'run'; face = 'happy'; holdUntil = 0; flipY = false; hop = 0;
   }
   function startEat(now) {
     if (!runTreat || !treats.includes(runTreat)) { set('sit', 'look', 1500, now); return; }
@@ -412,44 +702,96 @@
     state = 'eat'; pose = 'lie'; until = now + 1500;
   }
   function finishEat(now) {
-    const list = eaten(); list.push(Date.now()); sessionStorage.setItem('cersei-treats', JSON.stringify(list));
-    set('sit', 'yum', 2200, now); hearts();
+    const list = eaten(); list.push(Date.now()); SS.set('treats', list); lastEat = Date.now();
+    set('sit', 'yum', 2200, now); hearts(); addLove(2);
     const n = list.length;
     if (n === 1) quip('Thank you! That was a good one.');
     else if (n === 4) quip('One more and I\'ll need a nap.');
-    else if (n >= 5) { quip('So full. Nap time.'); setTimeout(() => free() && set('sleep', 'sleep', 14000, performance.now()), 2300);
-      setTimeout(() => treats.filter(t => t.landed).forEach(removeTreat), 4000); }
+    else if (n >= 5) {
+      quip('So full. Nap time.'); setTimeout(() => free() && set('sleep', 'sleep', 14000, performance.now()), 2300);
+      setTimeout(() => treats.filter(t => t.landed).forEach(removeTreat), 4000);
+    }
   }
-  function hearts() {
-    for (let i = 0; i < 3; i++) setTimeout(() => {
-      const h = Object.assign(document.createElement('span'), { className: 'cersei-heart', textContent: '♥' });
-      h.style.left = x + W * S * (dir > 0 ? 0.8 : 0.2) + rnd(-8, 8) + 'px'; h.style.top = innerHeight - H * S - 4 + 'px';
-      h.style.setProperty('--dx', rnd(-14, 14) + 'px');
-      document.body.appendChild(h); setTimeout(() => h.remove(), 1200);
-    }, i * 160);
-  }
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
 
-  // ---- weather and wardrobe -------------------------------------------------
+  // the ball: throw it, she brings it back to the corner
+  const ball = { out: false, rest: false, x: 0, y: 0, vx: 0, vy: 0, e: item(BALL) };
+  ball.e.style.display = 'none';
+  function throwBall() {
+    if (ball.out) return;
+    const r = ballBtn.getBoundingClientRect();
+    Object.assign(ball, { out: true, rest: false, x: r.left, y: innerHeight - r.top, vx: -rnd(320, Math.min(820, innerWidth * 0.9)), vy: rnd(380, 600) });
+    ball.e.style.display = ''; ballBtn.classList.add('out'); place(ball);
+  }
+  ballBtn.addEventListener('click', throwBall);
+  function ballTarget() { const m = mouthAt(ball.x + BW / 2); dir = m.dir; return m.x; }
+  function pickUp(now) {
+    carrying = true; ball.e.style.display = 'none';
+    state = 'carry'; face = 'happy'; target = maxX(); dir = target >= x ? 1 : -1;
+  }
+  function dropBall(now) {
+    carrying = false; ball.out = false; ballBtn.classList.remove('out');
+    dir = 1; set('sit', 'happy', 2500, now); addLove(1);
+    if (Math.random() < 0.6) quip(pick(['Again?', 'Throw it again!', 'Got it!']), 2000);
+  }
+
+  // ---- what you're reading --------------------------------------------------
+  const SPOTS = {
+    projects: 'Zoe built these. I tested every button. With my nose.',
+    'trips-h': 'I was in the back seat for every one of these.',
+  };
+  const seenSpots = SS.get('seen', {});
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const id = e.target.id;
+    if (!e.isIntersecting || seenSpots[id] || !awake() || say.classList.contains('on')) return;
+    seenSpots[id] = 1; SS.set('seen', seenSpots);
+    setTimeout(() => { if (awake()) { face = 'happy'; quip(SPOTS[id], 3200); } }, 700);
+  }), { rootMargin: '0px 0px -35% 0px' });
+  Object.keys(SPOTS).forEach(id => { const n = document.getElementById(id); n && io.observe(n); });
+
+  // ---- weather, side and wardrobe -------------------------------------------
+  const forced = OUTFITS[params.get('cersei')];
   function wardrobe() {
-    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
-    const workHours = now.getDay() > 0 && now.getDay() < 6 && now.getHours() >= 9 && now.getHours() < 17;
+    if (forced) return forced;
     if (weather && weather.rain) return OUTFITS.raincoat;
-    if (workHours) return OUTFITS.suit;
+    if (HOL === 'cny') return OUTFITS.cny;
     const t = weather ? weather.temp : 70;
+    if (document.body.dataset.side === 'b') return t >= 74 ? OUTFITS.tee : OUTFITS.hoodie;   // off duty
+    const la = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+    if (la.getDay() > 0 && la.getDay() < 6 && la.getHours() >= 9 && la.getHours() < 17) return OUTFITS.suit;
     return t >= 80 ? OUTFITS.tee : t >= 68 ? OUTFITS.shirt : t >= 56 ? OUTFITS.stripes : OUTFITS.sweater;
   }
+  const dress = () => { baseOutfit = outfit = wardrobe(); };
   fetch('https://api.open-meteo.com/v1/forecast?latitude=34.05&longitude=-118.24&current=temperature_2m,weather_code,precipitation&temperature_unit=fahrenheit&timezone=America%2FLos_Angeles')
     .then(r => r.json()).then(d => {
       const c = d.current, code = c.weather_code;
       weather = { temp: c.temperature_2m, rain: c.precipitation > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 99) };
-    }).catch(() => {}).finally(() => { baseOutfit = outfit = wardrobe(); });
-  baseOutfit = outfit = wardrobe();
+    }).catch(() => {}).finally(dress);
+  dress();
+  let side = document.body.dataset.side;
+  new MutationObserver(() => {
+    if (document.body.dataset.side === side) return;
+    side = document.body.dataset.side; const was = outfit; dress();
+    if (outfit !== was && awake()) setTimeout(() => quip(side === 'b' ? `Off duty. <b>${outfit.name}</b> time.` : `Back to work. <b>${outfit.name}</b> on.`, 2400), 900);
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-side'] });
 
-  // debug / preview hook: ?cersei=raincoat
-  const force = new URLSearchParams(location.search).get('cersei');
-  if (force && OUTFITS[force]) setTimeout(() => { baseOutfit = outfit = OUTFITS[force]; }, 1500);
+  // ---- hello ----------------------------------------------------------------
+  {
+    const now = performance.now(), pod = partOfDay();
+    if (pod === 'night') set('sleep', 'sleep', rnd(8000, 14000), now);
+    else if (pod === 'morning') set('lie', 'yawn', 1800, now);   // a morning stretch
+    if (pod !== 'night' && !SS.get('greeted', false)) setTimeout(() => {
+      if (!awake() || say.classList.contains('on')) return;
+      SS.set('greeted', true);
+      let g = { xmas: 'Merry Christmas!', newyear: 'Happy New Year!', cny: '新年快乐! Happy New Year!', halloween: 'Happy Halloween!' }[HOL]
+        || { morning: 'Morning!', day: 'Hi there!', evening: 'Good evening!' }[pod];
+      if (visits === 10) g += ' Visit #10. You\'re officially a regular. ★';
+      else if (visits > 1) g += ' You\'re back!';
+      face = 'happy'; quip(g, 2600);
+    }, 2500);
+  }
 
-  window.__cersei = { frame, OUTFITS, FACES, BODIES, W, H, toss, get state() { return state; }, get x() { return x; }, get y() { return y; }, treats };
+  window.__cersei = { frame, OUTFITS, FACES, BODIES, HATS, W, H, toss, throwBall, askTrick: () => askTrick(performance.now()),
+    startTrick: n => startTrick(n, performance.now()), spawnFly, addLove, treats, ball,
+    get state() { return state; }, get x() { return x; }, get y() { return y; }, get love() { return love; }, get level() { return level(); } };
   requestAnimationFrame(tick);
 })();
