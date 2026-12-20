@@ -1,7 +1,50 @@
 [
-  { "name": "Maui from the air", "location": "Hawaiʻi", "date": "2026-10-02", "model": "models/maui-helicopter.glb", "maps": "West Maui Mountains", "note": "Waterfalls no road will take you to." },
-  { "name": "Maui", "location": "Hawaiʻi", "date": "2026-10-01", "model": "models/maui-haleakala.glb", "maps": "Haleakalā National Park", "note": "Haleakalā, above the clouds." },
-  { "name": "Fishlake National Forest", "location": "Utah", "date": "2026-09-26", "model": "models/fishlake-national-forest.glb", "orbit": 150 },
-  { "name": "Big Island", "location": "Hawaiʻi", "date": "2025-09-01", "model": "models/big-island-kilauea.glb", "maps": "Hawaiʻi Volcanoes National Park", "note": "Where the ground is still under construction." },
-  { "name": "Honolulu", "location": "Oʻahu, Hawaiʻi", "date": "2024-10-01", "model": "models/honolulu-oahu.glb", "note": "Diamond Head keeps watch over the beach." }
+  {
+    "name": "Maui from the air",
+    "location": "Hawaiʻi",
+    "date": "2026-10-02",
+    "model": "models/maui-helicopter.glb",
+    "maps": "West Maui Mountains",
+    "note": "Waterfalls no road will take you to.",
+    "lat": 20.8902691,
+    "lon": -156.5863538
+  },
+  {
+    "name": "Maui",
+    "location": "Hawaiʻi",
+    "date": "2026-10-01",
+    "model": "models/maui-haleakala.glb",
+    "maps": "Haleakalā National Park",
+    "note": "Haleakalā, above the clouds.",
+    "lat": 20.7073,
+    "lon": -156.149
+  },
+  {
+    "name": "Fishlake National Forest",
+    "location": "Utah",
+    "date": "2026-09-26",
+    "model": "models/fishlake-national-forest.glb",
+    "orbit": 150,
+    "lat": 38.1063274,
+    "lon": -111.5030065
+  },
+  {
+    "name": "Big Island",
+    "location": "Hawaiʻi",
+    "date": "2025-09-01",
+    "model": "models/big-island-kilauea.glb",
+    "maps": "Hawaiʻi Volcanoes National Park",
+    "note": "Where the ground is still under construction.",
+    "lat": 19.335504,
+    "lon": -155.470026
+  },
+  {
+    "name": "Honolulu",
+    "location": "Oʻahu, Hawaiʻi",
+    "date": "2024-10-01",
+    "model": "models/honolulu-oahu.glb",
+    "note": "Diamond Head keeps watch over the beach.",
+    "lat": 21.304547,
+    "lon": -157.855676
+  }
 ]
