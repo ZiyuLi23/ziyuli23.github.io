@@ -90,6 +90,6 @@
   // Fade sections in as they scroll into view.
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); }
-  }), { threshold: 0.12 });
+  }), { threshold: 0.12, root: document.documentElement.classList.contains('js') ? document.querySelector('.stage') : null });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 })();
