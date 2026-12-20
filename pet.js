@@ -491,7 +491,9 @@
     if (!say.classList.contains('on')) return;
     const w = say.offsetWidth, h = say.offsetHeight;
     say.style.left = Math.min(innerWidth - w - 8, Math.max(8, mid() - w / 2)) + 'px';
-    say.style.top = Math.max(8, innerHeight - H * S - h - 12 - y - hop) + 'px';
+    const lane = innerWidth < 600 ? 128 : 0;
+    const floor = lane ? innerHeight - lane + 6 : 8;
+    say.style.top = Math.max(floor, innerHeight - H * S - h - 12 - y - hop) + 'px';
   }
   function hearts(n = 3) {
     for (let i = 0; i < n; i++) setTimeout(() => {
@@ -745,7 +747,7 @@
     if (!e.isIntersecting || seenSpots[id] || !awake() || say.classList.contains('on')) return;
     seenSpots[id] = 1; SS.set('seen', seenSpots);
     setTimeout(() => { if (awake()) { face = 'happy'; quip(SPOTS[id], 3200); } }, 700);
-  }), { rootMargin: '0px 0px -35% 0px' });
+  }), { root: document.querySelector('.stage'), rootMargin: '0px 0px -35% 0px' });
   Object.keys(SPOTS).forEach(id => { const n = document.getElementById(id); n && io.observe(n); });
 
   // ---- weather, side and wardrobe -------------------------------------------
