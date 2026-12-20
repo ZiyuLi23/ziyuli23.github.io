@@ -87,6 +87,105 @@
     out('pbar').style.width = (P / paid * 100).toFixed(1) + '%';
   });
 
+  const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + usd(Math.abs(n), true);
+  const idx = n => Number.isFinite(n) ? n.toFixed(2) : '—';
+  const meter = (el, value) => {
+    if (!el) return;
+    const t = Number.isFinite(value) ? Math.max(0, Math.min(1.5, value)) / 1.5 : 0;
+    el.style.width = (t * 100).toFixed(1) + '%';
+    el.closest('.meter-row').classList.toggle('is-low', Number.isFinite(value) && value < 0.95);
+    el.closest('.meter-row').classList.toggle('is-ok', Number.isFinite(value) && value >= 0.95);
+  };
+
+  // ---- EAC / CPI ----------------------------------------------------------------
+  const eac = document.getElementById('t-eac');
+  if (eac) wire(eac, {
+    bac: v => usd(v, true), ev: v => usd(v, true), ac: v => usd(v, true), pv: v => usd(v, true),
+  }, (v, out) => {
+    const cpi = v.ac ? v.ev / v.ac : NaN;
+    const spi = v.pv ? v.ev / v.pv : NaN;
+    const cv = v.ev - v.ac, sv = v.ev - v.pv;
+    const eacCpi = cpi ? v.bac / cpi : NaN;
+    const eacBud = v.ac + (v.bac - v.ev);
+    if (Number.isFinite(cpi)) tween(out('cpi'), cpi, n => n.toFixed(2));
+    else out('cpi').textContent = '—';
+    out('spi').textContent = idx(spi);
+    out('cv').textContent = signed(cv);
+    out('sv').textContent = signed(sv);
+    out('eac1').textContent = Number.isFinite(eacCpi) ? usd(eacCpi, true) : '—';
+    out('eac2').textContent = usd(eacBud, true);
+    meter(out('cpiBar'), cpi);
+    meter(out('spiBar'), spi);
+    const note = out('note');
+    if (!Number.isFinite(cpi) || !Number.isFinite(spi)) note.textContent = 'Enter a non-zero actual cost and planned value.';
+    else if (cpi >= 1 && spi >= 1) note.textContent = 'At or ahead of the plan on cost and schedule.';
+    else if (cpi < 1 && spi < 1) note.textContent = 'Behind on both cost and schedule. The CPI forecast sits above BAC.';
+    else if (cpi < 1) note.textContent = 'Cost is the tighter constraint. Watch EAC = BAC / CPI.';
+    else note.textContent = 'Schedule is the tighter constraint. SPI is below 1.00.';
+  });
+
+  // ---- Variance & sensitivity ---------------------------------------------------
+  const sens = document.getElementById('t-sens');
+  if (sens) wire(sens, {
+    qb: v => v.toLocaleString('en-US'), qa: v => v.toLocaleString('en-US'),
+    pb: v => usd(v), pa: v => usd(v), cb: v => usd(v), ca: v => usd(v),
+  }, (v, out) => {
+    const budget = v.qb * (v.pb - v.cb);
+    const actual = v.qa * (v.pa - v.ca);
+    const volume = (v.qa - v.qb) * (v.pb - v.cb);
+    const price = (v.pa - v.pb) * v.qa;
+    const cost = -(v.ca - v.cb) * v.qa;
+    const total = actual - budget;
+    const drivers = [
+      { key: 'vol', name: 'Volume', value: volume },
+      { key: 'rate', name: 'Rate / price', value: price },
+      { key: 'cost', name: 'Cost / efficiency', value: cost },
+    ];
+    const top = drivers.reduce((a, b) => Math.abs(b.value) > Math.abs(a.value) ? b : a);
+    tween(out('total'), total, n => signed(n));
+    out('budget').textContent = usd(budget, true);
+    out('actual').textContent = usd(actual, true);
+    out('vol').textContent = signed(volume);
+    out('rate').textContent = signed(price);
+    out('cost').textContent = signed(cost);
+    out('lead').textContent = Math.abs(total) < 1 ? 'No material variance.' : top.name + ' dominates.';
+    const max = Math.max(...drivers.map(d => Math.abs(d.value)), 1);
+    drivers.forEach(d => {
+      const bar = out(d.key + 'Bar');
+      bar.style.width = (Math.abs(d.value) / max * 100).toFixed(1) + '%';
+      bar.classList.toggle('neg', d.value < 0);
+      bar.closest('.bridge-row').classList.toggle('lead', d === top && Math.abs(total) >= 1);
+    });
+  });
+
+  // ---- Little tools tabs --------------------------------------------------------
+  const tabs = document.querySelector('.tool-tabs');
+  if (tabs) {
+    const buttons = [...tabs.querySelectorAll('[role=tab]')];
+    const show = id => {
+      buttons.forEach(b => {
+        const on = b.getAttribute('aria-controls') === id;
+        b.setAttribute('aria-selected', on);
+        b.tabIndex = on ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+      });
+    };
+    tabs.addEventListener('click', e => {
+      const b = e.target.closest('[role=tab]');
+      if (b) show(b.getAttribute('aria-controls'));
+    });
+    tabs.addEventListener('keydown', e => {
+      const i = buttons.indexOf(document.activeElement);
+      if (i < 0) return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
+        : (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[n].focus();
+      show(buttons[n].getAttribute('aria-controls'));
+    });
+  }
+
   // Fade sections in as they scroll into view.
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); }

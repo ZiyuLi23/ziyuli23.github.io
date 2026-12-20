@@ -17,7 +17,7 @@
   <meta name="twitter:title" content="Zoe Li — Program Finance &amp; Cost Controls">
   <meta name="twitter:description" content="Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.">
   <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <div class="top-fade" aria-hidden="true"></div>
@@ -136,6 +136,7 @@
             <span class="tags"><span>EVM</span><span>Earned Schedule</span><span>EAC</span></span>
           </div>
           <span class="pl">
+            <button type="button" class="case-open" data-case="evm" aria-haspopup="dialog">Case study</button>
             <a href="https://ziyuli23.github.io/evm-dashboard/">Live</a>
             <a href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a>
           </span>
@@ -148,6 +149,7 @@
             <span class="tags"><span>Monte Carlo</span><span>CPM</span><span>P50 / P80</span></span>
           </div>
           <span class="pl">
+            <button type="button" class="case-open" data-case="risk" aria-haspopup="dialog">Case study</button>
             <a href="https://ziyuli23.github.io/schedule-risk/">Live</a>
             <a href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a>
           </span>
@@ -160,6 +162,7 @@
             <span class="tags"><span>FP&amp;A</span><span>OI bridge</span><span>Commentary</span></span>
           </div>
           <span class="pl">
+            <button type="button" class="case-open" data-case="variance" aria-haspopup="dialog">Case study</button>
             <a href="https://ziyuli23.github.io/variance-notes/">Live</a>
             <a href="https://github.com/ZiyuLi23/variance-notes">GitHub</a>
           </span>
@@ -172,6 +175,7 @@
             <span class="tags"><span>Monte Carlo</span><span>Rent vs buy</span><span>Debt payoff</span></span>
           </div>
           <span class="pl">
+            <button type="button" class="case-open" data-case="kitchen" aria-haspopup="dialog">Case study</button>
             <a href="https://ziyuli23.github.io/kitchen-table-finance/">Live</a>
             <a href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a>
           </span>
@@ -184,6 +188,7 @@
             <span class="tags"><span>LCOH</span><span>Electrolysis</span><span>Tornado</span></span>
           </div>
           <span class="pl">
+            <button type="button" class="case-open" data-case="hydrogen" aria-haspopup="dialog">Case study</button>
             <a href="https://ziyuli23.github.io/hydrogen-lcoh/">Live</a>
             <a href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a>
           </span>
@@ -200,7 +205,70 @@
         <li><svg><use href="#i-lambda"/></svg>Lean 4</li>
       </ul>
       <h2>Little tools</h2>
-      <div class="tools-grid reveal">
+      <div class="reveal" id="little-tools">
+      <div class="tool-tabs" role="tablist" aria-label="Little tools">
+        <button type="button" role="tab" id="tab-finance" aria-controls="tools-finance" aria-selected="true">Program Finance</button>
+        <button type="button" role="tab" id="tab-personal" aria-controls="tools-personal" aria-selected="false" tabindex="-1">Personal</button>
+      </div>
+
+      <div class="tools-grid" id="tools-finance" role="tabpanel" aria-labelledby="tab-finance">
+        <section class="tool tool-wide" id="t-eac">
+          <div class="tool-head"><span class="ic ic-ink"><svg><use href="#i-gauge"/></svg></span><div><h3>EAC / CPI</h3><p>Is the program earning its keep, and what will it cost?</p></div></div>
+          <div class="tool-body">
+            <div class="sliders">
+              <label>BAC <output></output><input type="range" name="bac" min="1000000" max="50000000" step="100000" value="12000000"></label>
+              <label>EV <output></output><input type="range" name="ev" min="0" max="50000000" step="100000" value="6200000"></label>
+              <label>AC <output></output><input type="range" name="ac" min="0" max="50000000" step="100000" value="6800000"></label>
+              <label>PV <output></output><input type="range" name="pv" min="0" max="50000000" step="100000" value="6600000"></label>
+            </div>
+            <div class="result">
+              <p class="big" data-out="cpi">0.00</p>
+              <p class="sub">CPI · dollars of work per dollar spent</p>
+              <div class="meters">
+                <div class="meter-row"><span>CPI</span><div class="meter"><i data-out="cpiBar"></i></div><b data-out="cpiTick">1.00 = plan</b></div>
+                <div class="meter-row"><span>SPI</span><div class="meter"><i data-out="spiBar"></i></div><b data-out="spi">0.00</b></div>
+              </div>
+              <div class="eac-grid">
+                <span>Cost variance <b data-out="cv">$0</b></span>
+                <span>Schedule variance <b data-out="sv">$0</b></span>
+                <span>EAC · BAC / CPI <b data-out="eac1">$0</b></span>
+                <span>EAC · AC + (BAC − EV) <b data-out="eac2">$0</b></span>
+              </div>
+              <p class="sub" data-out="note">Sample figures, not a live program.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool tool-wide" id="t-sens">
+          <div class="tool-head"><span class="ic ic-ink"><svg><use href="#i-chart"/></svg></span><div><h3>Variance &amp; sensitivity</h3><p>Which driver moved operating income?</p></div></div>
+          <div class="tool-body">
+            <div class="sliders">
+              <label>Budget volume <output></output><input type="range" name="qb" min="1000" max="20000" step="100" value="10000"></label>
+              <label>Actual volume <output></output><input type="range" name="qa" min="1000" max="20000" step="100" value="9200"></label>
+              <label>Budget price <output></output><input type="range" name="pb" min="10" max="100" step="1" value="50"></label>
+              <label>Actual price <output></output><input type="range" name="pa" min="10" max="100" step="1" value="53"></label>
+              <label>Budget unit cost <output></output><input type="range" name="cb" min="5" max="80" step="1" value="32"></label>
+              <label>Actual unit cost <output></output><input type="range" name="ca" min="5" max="80" step="1" value="34"></label>
+            </div>
+            <div class="result">
+              <p class="big" data-out="total">$0</p>
+              <p class="sub">operating-income variance · <span data-out="lead">Volume dominates.</span></p>
+              <div class="chips-row">
+                <span>Budget OI <b data-out="budget">$0</b></span>
+                <span>Actual OI <b data-out="actual">$0</b></span>
+              </div>
+              <div class="bridge">
+                <div class="bridge-row"><span>Volume</span><b data-out="vol">$0</b><div class="track"><i data-out="volBar"></i></div></div>
+                <div class="bridge-row"><span>Rate / price</span><b data-out="rate">$0</b><div class="track"><i data-out="rateBar"></i></div></div>
+                <div class="bridge-row"><span>Cost / efficiency</span><b data-out="cost">$0</b><div class="track"><i data-out="costBar"></i></div></div>
+              </div>
+              <p class="sub">Illustrative units. Volume uses budget margin; price and cost use actual volume.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="tools-grid" id="tools-personal" role="tabpanel" aria-labelledby="tab-personal" hidden>
 
         <section class="tool tool-wide" id="t-retire">
           <div class="tool-head"><span class="ic ic-green"><svg><use href="#i-sun"/></svg></span><div><h3>Retirement</h3><p>How big does the nest egg get?</p></div></div>
@@ -244,6 +312,7 @@
         </section>
 
       </div>
+      </div>
 
       <p class="turn"><button type="button" data-go="b">Flip to side B · Personal →</button></p>
     </article>
@@ -269,7 +338,8 @@
       <div class="chips" role="group" aria-label="Highlight one trip">
         <button type="button" aria-pressed="true" data-year="all">All</button>
       </div>
-      <div id="map" role="region" aria-label="Map of road trips. Every stop is also listed below."></div>
+      <div id="map" role="region" aria-label="Map of road trips and places. Every stop is also listed below."></div>
+      <p class="map-note">Black rings mark the 3D places. Select a place or a stop for the note.</p>
 
       <ol class="trips"></ol>
 
@@ -279,7 +349,8 @@
   </div>
 
   <script src="trips.js?v=5"></script>
-  <script src="tools.js?v=2" defer></script>
+  <script src="tools.js?v=3" defer></script>
+  <script src="cases.js?v=1" defer></script>
   <script src="pet.js?v=5" defer></script>
   <script>
     let mapReady = false;
@@ -302,7 +373,9 @@
         </li>`);
     });
 
-    let layers = {}, map;
+    let layers = {}, map, placeData = [], placeMarkers = {}, pendingPlace = null, activePlace = null;
+    const placeId = p => (p.model || '').replace(/^models\//, '').replace(/\.glb$/, '');
+    const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     function initMap() {
       if (mapReady || !window.L) return;
       mapReady = true;
@@ -316,14 +389,27 @@
         const g = L.featureGroup();
         L.polyline(t.route, { color: t.color, weight: 3, opacity: .85 }).addTo(g);
         if (t.side_route) L.polyline(t.side_route.route, { color: t.color, weight: 3, opacity: .85, dashArray: '4 6' }).addTo(g);
-        t.markers.forEach(m => L.circleMarker([m.lat, m.lon], {
-          radius: m.endpoint ? 6 : 4, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 1
-        }).bindTooltip(m.name + (m.note ? ` · ${m.note}` : '')).addTo(g));
+        t.markers.forEach(m => {
+          const mk = L.circleMarker([m.lat, m.lon], {
+            radius: m.endpoint ? 6 : 4, color: '#fff', weight: 1.5, fillColor: t.color, fillOpacity: 1
+          }).bindTooltip(m.name + (m.note ? ` · ${m.note}` : ''));
+          mk.bindPopup(`<b>${escHtml(m.name)}</b><br>${t.year} · ${escHtml(t.title)}${m.note ? `<br>${escHtml(m.note)}` : ''}`);
+          mk.on('click', () => { highlight(t.year); mk.openPopup(); });
+          mk.addTo(g);
+        });
         g.addTo(map); layers[t.year] = g;
       });
-      L.circleMarker([start.lat, start.lon], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 })
-        .bindTooltip('Los Angeles · start and finish').addTo(map);
+      const home = L.circleMarker([start.lat, start.lon], { radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip('Los Angeles · start and finish')
+        .bindPopup('<b>Los Angeles</b><br>Start and finish for every drive.')
+        .addTo(map);
+      home.on('click', () => highlight('all'));
       map.on('click', () => map.scrollWheelZoom.enable());
+      map.on('popupopen', e => {
+        const btn = e.popup.getElement()?.querySelector('[data-place]');
+        if (btn) btn.addEventListener('click', () => jumpToPlace(btn.dataset.place));
+      });
+      plotPlaces();
     }
     function loadLeaflet() {
       if (window.L) return initMap();
@@ -336,7 +422,7 @@
         integrity: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=', crossOrigin: '', onload: initMap });
       document.head.appendChild(js);
     }
-    function highlight(year) {
+    function highlight(year, fly = true) {
       chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.year == year));
       list.querySelectorAll('li').forEach(li => {
         li.classList.toggle('dim', year !== 'all' && li.dataset.year != year);
@@ -345,9 +431,54 @@
       if (!map) return;
       Object.entries(layers).forEach(([y, g]) => g.setStyle({ opacity: year === 'all' || y == year ? .85 : .12,
         fillOpacity: year === 'all' || y == year ? 1 : .15 }));
-      if (year !== 'all') { layers[year].bringToFront(); map.flyToBounds(layers[year].getBounds(), { padding: [20, 20], duration: .6 }); }
+      Object.values(placeMarkers).forEach(mk => mk.bringToFront());
+      if (!fly) return;
+      if (year !== 'all') { layers[year].bringToFront(); Object.values(placeMarkers).forEach(mk => mk.bringToFront()); map.flyToBounds(layers[year].getBounds(), { padding: [20, 20], duration: .6 }); }
       else map.flyToBounds(Object.values(layers).map(g => g.getBounds()).reduce((a, b) => a.extend(b)), { padding: [20, 20], duration: .6 });
     }
+    function plotPlaces() {
+      if (!map || !placeData.length) return;
+      placeData.forEach(p => {
+        if (p.lat == null || p.lon == null) return;
+        const id = placeId(p);
+        if (placeMarkers[id]) return;
+        const mk = L.circleMarker([p.lat, p.lon], {
+          radius: 7, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1
+        }).bindTooltip(p.name);
+        mk.bindPopup(`<b>${escHtml(p.name)}</b><br>${escHtml(p.location)}${p.note ? `<br>${escHtml(p.note)}` : ''}<br><button type="button" data-place="${escHtml(id)}">Show place card</button>`);
+        mk.on('click', () => focusPlace(id));
+        mk.addTo(map);
+        placeMarkers[id] = mk;
+      });
+      if (pendingPlace) { const id = pendingPlace; pendingPlace = null; showPlaceOnMap(id); }
+    }
+    function markPlace(id) {
+      activePlace = id;
+      document.querySelectorAll('.place').forEach(el => el.classList.toggle('is-hot', el.dataset.place === id));
+    }
+    function jumpToPlace(id) {
+      markPlace(id);
+      const card = document.querySelector(`.place[data-place="${id}"]`);
+      if (card) card.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+      card?.querySelector('.show-map')?.focus({ preventScroll: true });
+    }
+    function showPlaceOnMap(id) {
+      const p = placeData.find(x => placeId(x) === id);
+      if (!p || p.lat == null) return;
+      markPlace(id);
+      loadLeaflet();
+      if (!map) { pendingPlace = id; return; }
+      if (p.trip) highlight(String(p.trip), false);
+      map.flyTo([p.lat, p.lon], p.lon < -130 ? 7 : 8, { duration: reduceMotion() ? 0 : .7 });
+      placeMarkers[id]?.openPopup();
+      document.getElementById('map').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
+    }
+    function focusPlace(id) {
+      const p = placeData.find(x => placeId(x) === id);
+      markPlace(id);
+      if (p?.trip) highlight(String(p.trip), false);
+    }
+    function reduceMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
     chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) highlight(b.dataset.year); });
     list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) highlight(li.dataset.year); });
     list.addEventListener('keydown', e => {
@@ -366,13 +497,13 @@
       mv.type = 'module';
       mv.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
       document.head.appendChild(mv);
-      const places = (await (await fetch('places.json', { cache: 'no-cache' })).json())
+      placeData = (await (await fetch('places.json', { cache: 'no-cache' })).json())
         .sort((a, b) => b.date.localeCompare(a.date));
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
       const spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      document.getElementById('places').innerHTML = places.map(p => `
-        <figure class="place">
+      document.getElementById('places').innerHTML = placeData.map(p => `
+        <figure class="place" data-place="${esc(placeId(p))}">
           <model-viewer src="${esc(p.model)}" alt="3D model of ${esc(p.name)}, ${esc(p.location)}" loading="lazy"
             camera-controls disable-zoom disable-pan disable-tap touch-action="pan-y" interaction-prompt="none"
             ${spin ? 'auto-rotate auto-rotate-delay="0" rotation-per-second="18deg"' : ''}
@@ -382,8 +513,14 @@
             <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.maps || p.name + ', ' + p.location)}" target="_blank" rel="noopener">${esc(p.name)}</a>
             <span class="meta">${esc(p.location)} · ${fmt(p.date)}</span>
             ${p.note ? `<span class="note">${esc(p.note)}</span>` : ''}
+            ${p.lat != null ? `<button type="button" class="show-map" data-place="${esc(placeId(p))}">Show on map</button>` : ''}
           </figcaption>
         </figure>`).join('');
+      document.getElementById('places').addEventListener('click', e => {
+        const b = e.target.closest('.show-map');
+        if (b) showPlaceOnMap(b.dataset.place);
+      });
+      plotPlaces();
     }
 
     // ---- A/B flip ------------------------------------------------------------
@@ -431,5 +568,128 @@
     document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
     render(location.hash === '#b' ? 'b' : 'a');
   </script>
+
+  <article class="case-src" id="case-evm" data-title="Earned Value">
+    <h3>Earned Value</h3>
+    <p class="lede">Is the program getting a dollar of work for every dollar it spends, and when will it really finish?</p>
+    <h4>Problem and approach</h4>
+    <p>A monthly PV / EV / AC export is enough to say whether the work is earning its cost. The dashboard uses cumulative ANSI/EIA-748 and PMI metrics, plus Earned Schedule (Lipke, 2003), so a late finish does not hide behind a classic SPI that drifts back to 1.00.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">CV = EV − AC
+SV = EV − PV
+CPI = EV / AC
+SPI = EV / PV
+ES = C + (EV − PV_C) / (PV_C+1 − PV_C)
+SPI(t) = ES / AT
+IEAC(t) = PD / SPI(t)
+EAC = BAC / CPI
+EAC = AC + (BAC − EV)
+EAC = AC + (BAC − EV) / CPI3
+EAC = AC + (BAC − EV) / (CPI·SPI)
+TCPI(BAC) = (BAC − EV) / (BAC − AC)
+VAC = BAC − EAC</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Edit any month, paste a CSV, or start from the synthetic 18-month, $12M sample.</li>
+      <li>Watch CPI, SPI(t), four EACs, and the spread between those forecasts.</li>
+      <li>See the TCPI realism check and the questions a controls lead would ask.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/evm-dashboard/">Live Demo</a> <a href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-risk" data-title="Schedule Risk">
+    <h3>Schedule Risk</h3>
+    <p class="lede">The plan says one date. The odds say something else.</p>
+    <h4>Problem and approach</h4>
+    <p>A plan built from “likely” durations is the most likely outcome of each task, not of the project. Each task gets a best / likely / worst range; discrete risks can add days; the network is run thousands of times with a CPM forward pass.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">PERT mean = (a + 4m + b) / 6
+PERT Beta: α = 1 + 4(m − a)/(b − a)
+           β = 1 + 4(b − m)/(b − a)
+Correlation: uᵢ = Φ(ρ·z₀ + √(1−ρ²)·zᵢ)
+Each run: draw durations → fire risks → start = max(pred finish)
+Pk = k-th percentile of project end
+Criticality = share of runs on the critical path
+Sensitivity = corr(task duration, project end)</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Change a three-point estimate or a risk and watch P50 / P80 move.</li>
+      <li>Read the histogram, S-curve, and chance of finishing by a chosen date.</li>
+      <li>See which task actually drives the date — often not the longest one.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/schedule-risk/">Live Demo</a> <a href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-variance" data-title="Variance Notes">
+    <h3>Variance Notes</h3>
+    <p class="lede">Month-end commentary that never makes up a reason.</p>
+    <h4>Problem and approach</h4>
+    <p>The reader already knows freight was over budget. They want size, direction, and whether it will happen again. The tool screens material lines, builds an operating-income bridge that always ties, and writes a first draft. If only a person knows the cause, it leaves a blank.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">variance = actual − budget
+variance % = variance / |budget|
+impact = variance (revenue) = −variance (expense)
+favorable ⇔ impact ≥ 0
+Material: |variance| ≥ $X  and/or  |variance %| ≥ Y
+Budget OI + material impacts + everything else = Actual OI</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Load a budget-vs-actual, or edit the synthetic sample month.</li>
+      <li>Set dollar and percent materiality, either rule or both.</li>
+      <li>Type a driver and watch the draft update; unmatched figures are flagged.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/variance-notes/">Live Demo</a> <a href="https://github.com/ZiyuLi23/variance-notes">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-kitchen" data-title="Kitchen-Table Finance">
+    <h3>Kitchen-Table Finance</h3>
+    <p class="lede">Can we retire? Should we buy? Which debt goes first?</p>
+    <h4>Problem and approach</h4>
+    <p>Household questions get the same treatment as a finance model: ranges instead of one magic number, every cost on the table, and the formulas in plain sight. Retirement uses seeded Monte Carlo markets. Rent vs. buy is a monthly fair fight. Debt payoff compares avalanche and snowball.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">σ² = ln(1 + sd² / (1 + mean)²)
+μ = ln(1 + mean) − σ²/2
+return = exp(μ + σ·z) − 1,  z ~ N(0,1)
+payment = L·r / (1 − (1 + r)⁻ⁿ)
+interest = balance × APR / 12
+years to double ≈ 72 / (rate × 100)</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>5,000 markets: fan chart, odds the money lasts, and a 90% spending level.</li>
+      <li>When buying pulls ahead of renting after tax, insurance, upkeep, and selling costs.</li>
+      <li>Avalanche vs. snowball vs. minimums only, including rolled-forward payments.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/kitchen-table-finance/">Live Demo</a> <a href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-hydrogen" data-title="Cost of Hydrogen">
+    <h3>Cost of Hydrogen</h3>
+    <p class="lede">What a kilo of clean hydrogen really costs, and why.</p>
+    <h4>Problem and approach</h4>
+    <p>Levelized cost of hydrogen is mostly the power bill and how many hours a year the plant runs. The model recovers capital at the cost of money, then adds fixed O&amp;M, stack replacements, electricity, and water, all per kilogram.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">kg / year = MW × 1,000 × 8,760 × CF ÷ kWh per kg
+CRF = r(1 + r)ⁿ / ((1 + r)ⁿ − 1)
+capital $/kg = capex × CRF ÷ kg per year
+power = kWh per kg × $/MWh ÷ 1,000
+LCOH = capital + O&amp;M + stack + power + water − credit</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Move electricity price, capacity factor, capex, stack life, and cost of capital.</li>
+      <li>See the utilization trap: cheap part-time power spreads capital over fewer kilos.</li>
+      <li>Read the tornado chart for which assumption actually moves the answer.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/hydrogen-lcoh/">Live Demo</a> <a href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a></p>
+  </article>
+
+  <dialog class="case-drawer" id="case-drawer" aria-labelledby="case-title">
+    <div class="case-bar">
+      <p id="case-title">Case study</p>
+      <button type="button" class="case-close" aria-label="Close case study">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="case-body" id="case-body"></div>
+  </dialog>
 </body>
 </html>

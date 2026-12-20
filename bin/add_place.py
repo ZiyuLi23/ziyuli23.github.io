@@ -83,7 +83,7 @@ def main():
         image_to_glb(photo, key, raw)
         optimize(raw, out)
         raw.unlink()
-        entry = {k: meta[k] for k in ("name", "location", "date", "maps", "orbit", "note") if meta.get(k) is not None}
+        entry = {k: meta[k] for k in ("name", "location", "date", "maps", "orbit", "note", "lat", "lon") if meta.get(k) is not None}
         entry["model"] = f"models/{slug}.glb"
         places = [p for p in places if p["model"] != entry["model"]] + [entry]
         places.sort(key=lambda p: p["date"], reverse=True)
