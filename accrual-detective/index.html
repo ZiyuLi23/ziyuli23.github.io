@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accrual Detective · PO matching, proposed accruals, audit trail · Zoe Li</title>
+  <meta name="description" content="Find the missing accruals before close, and keep the receipts. Synthetic November close with cited contract terms and an audit trail.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23047857'/><path d='M18 33l8 8 20-20' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/></svg>">
+  <style>
+:root {
+  --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
+  --accent: #047857; --accent-soft: #ecfdf5; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(20px, calc((100% - 1080px) / 2)); background: rgba(255,255,255,.82);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; }
+.mark svg.i { width: 16px; height: 16px; }
+.top nav { display: flex; gap: 4px; align-items: center; }
+.top nav a { text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 10px; border-radius: 8px; }
+.top nav a:hover { color: var(--ink); background: var(--bg-soft); }
+.top nav a.gh { border: 1px solid var(--line); color: var(--ink); }
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+.hero { text-align: center; padding: 72px 0 40px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); padding: 5px 12px; border-radius: 999px; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.hero h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; font-weight: 500; letter-spacing: -.01em; margin: 0 auto 14px; max-width: 760px; }
+.hero .why { color: var(--muted); max-width: 680px; margin: 0 auto 26px; }
+.cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--sans); padding: 11px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.btn:hover { box-shadow: 0 6px 16px -10px rgba(0,0,0,.35); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.byline { margin-top: 18px; font-size: 13px; color: var(--faint); }
+.byline a { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 24px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; }
+.stat .k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.stat .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.good .v { color: var(--good); } .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--bad); }
+.sec { padding: 56px 0 8px; }
+.sec-tag { display: inline-block; font: 600 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; margin-bottom: 14px; }
+.sec h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.sec > p.sub { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+.card { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card h3 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #f3f3f3; gap: 2px; flex-wrap: wrap; }
+.seg button { font: 500 13px/1 var(--sans); border: 0; background: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: right; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.t td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #f4f4f4; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t input { width: 88px; font: inherit; text-align: right; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; background: transparent; }
+table.t input:hover { border-color: var(--line); } table.t input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.good { color: var(--good); background: #f0fdf4; } .pill.warn { color: var(--warn); background: #fffbeb; } .pill.bad { color: var(--bad); background: #fef2f2; }
+.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre-wrap; color: #333; }
+.formula b { color: var(--accent); font-weight: 600; }
+.note { font-size: 13px; color: var(--faint); margin-top: 10px; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { font: 11px var(--sans); fill: #888; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.limits { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.limits li { display: flex; gap: 12px; padding: 14px 16px; border: 1px dashed #e2e2e2; border-radius: 12px; font-size: 14px; color: #444; }
+.limits li svg.i { color: var(--warn); margin-top: 2px; }
+footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px 48px; text-align: center; font-size: 13px; color: var(--faint); }
+.family { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.family a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.family a[aria-current] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stack { display: grid; gap: 16px; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #b45309; }
+.copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; width: 100%; }
+.nl textarea:focus, .srcbox:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
+.proposal h4 { margin: 0 0 8px; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #bbf7d0; font-size: 13.5px; }
+.pitem:first-of-type { border-top: 0; }
+.pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.pitem .lab { font-weight: 600; }
+.pitem .q { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.unmap { margin-top: 8px; font-size: 12.5px; color: #991b1b; background: #fef2f2; border-radius: 8px; padding: 8px 10px; }
+.pactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pactions .btn { padding: 8px 12px; font-size: 13px; }
+.achip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 999px; padding: 4px 6px 4px 10px; margin: 0 6px 6px 0; }
+.achip button { border: 0; background: none; color: inherit; cursor: pointer; }
+.empty { font-size: 13px; color: var(--faint); }
+details.ai { margin-top: 14px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
+details.ai summary { cursor: pointer; font-size: 13.5px; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.ai summary::-webkit-details-marker { display: none; }
+.ai-toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 8px 0; }
+.ai-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-row input { flex: 1; min-width: 200px; font: 13px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.ai-row .btn { padding: 8px 12px; font-size: 13px; }
+details.ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.audit pre { font: 12px/1.55 var(--mono); background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; overflow: auto; max-height: 220px; margin: 6px 0 0; white-space: pre-wrap; }
+.audit .vr { font-size: 12.5px; margin: 4px 0 0; }
+.audit .vr.ok { color: var(--good); } .audit .vr.bad { color: var(--bad); }
+.levers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 8px; }
+.lever { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--muted); align-items: center; }
+.lever output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lever input[type=range] { grid-column: 1 / -1; width: 100%; height: 18px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #e7e7e7 var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #e7e7e7; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+.wf-tie { font-size: 12.5px; margin-top: 8px; color: var(--good); }
+.wf-tie.bad { color: var(--bad); }
+.tbl-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.tbl-tools .io { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tbl-tools .btn, .io .btn { padding: 8px 12px; font-size: 13px; }
+.notes { font-size: 14.5px; line-height: 1.7; color: #222; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.notes h4 { margin: 0 0 6px; font-size: 15px; }
+.notes p { margin: 0 0 10px; }
+.cite { border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; color: inherit; padding: 0 1px; cursor: pointer; border-bottom: 1.5px dotted var(--accent); font-weight: 600; }
+.cite.bad { border-bottom-color: var(--bad); color: var(--bad); background: #fef2f2; }
+.cite sup { font-size: 9.5px; color: var(--accent); margin-left: 1px; font-weight: 600; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.check.ok { background: #f0fdf4; color: #166534; } .check.bad { background: #fef2f2; color: #991b1b; }
+.citebox { margin-top: 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--bg-soft); border-radius: 0 8px 8px 0; }
+.notes-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.flow div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); }
+.flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+.flow .n { font: 600 11px var(--mono); color: var(--accent); }
+.src { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 280px; overflow: auto; }
+.src mark { background: #d1fae5; color: #065f46; border-radius: 3px; padding: 0 2px; }
+.copilot > *, .notes-grid > *, .grid2 > *, .grid3 > * { min-width: 0; }
+@media (max-width: 960px) { .copilot, .notes-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid2, .grid3, .limits, .flow { grid-template-columns: 1fr; }
+  .top nav a:not(.gh) { display: none; }
+  .levers { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div hidden aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="arrow-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+</svg></div>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#check"/></svg></span>Accrual Detective</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <span class="eyebrow">FP&amp;A · Month-end close · Accruals</span>
+      <h1>Find the missing accruals <em>before close</em>, and keep the receipts.</h1>
+      <p class="lede">Purchase orders, receipts, invoices, and contract terms go in. Proposed accruals and flags come out, each tied to evidence.</p>
+      <p class="why">Vendor names are normalized with fixed rules. Contract terms are extracted with a quote for every field. A reviewer can accept, adjust, or reject a flag. The language layer cannot change an amount or clear an alert.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Open the close queue</a>
+        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
+        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">Source</a> · Sample: a synthetic November 2026 close for a fictional ~300-person company</p>
+    </section>
+    <div class="synth"><svg class="i"><use href="#alert"/></svg><span><b>Synthetic example data.</b> "Harborline" is a fictional company built for this demo. Its purchase orders, invoices, receipts, and contracts are made up, including the planted exceptions. Nothing here comes from any employer, client or real company.</span></div>
+    <section class="stats" id="stats"></section>
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Work the queue. Leave a trail.</h2>
+      <p class="sub">Open a flag to see the PO, the invoice, the receipt, and the contract span. Accept, adjust, or reject it. The engine amount stays on the row.</p>
+      <div class="card">
+        <h3><span class="ic"><svg class="i"><use href="#list"/></svg></span>Close queue <span class="right" id="queue-n"></span></h3>
+        <div class="seg" id="filter" style="margin:8px 0">
+          <button type="button" data-v="all" aria-pressed="true">All flags</button>
+          <button type="button" data-v="high" aria-pressed="false">High</button>
+          <button type="button" data-v="open" aria-pressed="false">Still open</button>
+        </div>
+        <div class="scroll-x"><table class="t" id="queue"></table></div>
+        <p class="note">Severity = exposure × rule weight. Amounts come from the engine. A reviewer action is logged; it does not rewrite the calculation.</p>
+      </div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#book"/></svg></span>Evidence <span class="right" id="ev-title">Select a flag</span></h3>
+          <div id="evidence"><p class="empty">Click a queue row.</p></div>
+          <div class="pactions" id="review" hidden>
+            <button class="btn primary" type="button" data-act="accept">Accept</button>
+            <button class="btn" type="button" data-act="adjust">Adjust</button>
+            <button class="btn" type="button" data-act="reject">Reject</button>
+          </div>
+          <label class="hint" id="adjust-wrap" hidden>Reviewer amount <input id="adjust-amt" type="number" step="1" style="width:120px;margin-left:8px"></label>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#pen"/></svg></span>Audit trail <span class="right" id="audit-n">0 entries</span></h3>
+          <div class="scroll-x"><table class="t" id="audit"></table></div>
+          <div class="pactions">
+            <button class="btn" type="button" id="csv"><svg class="i"><use href="#download"/></svg>Export CSV</button>
+            <button class="btn" type="button" id="json"><svg class="i"><use href="#download"/></svg>Export JSON</button>
+            <button class="btn" type="button" id="xls"><svg class="i"><use href="#download"/></svg>Export Excel</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Proposed accruals by PO</h3>
+        <div class="scroll-x"><table class="t" id="accruals"></table></div>
+        <p class="note">Vendor spellings that normalize to the same key: <span id="aliases"></span></p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#scale"/></svg></span>Budget vs adjusted actual</h3>
+        <div class="scroll-x"><table class="t" id="recon"></table></div>
+        <p class="note">Adjusted actual = posted GL − wrong-month invoices − duplicate invoices + proposed accruals. Material if the variance is at least $25,000 or 10% of budget.</p>
+      </div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#book"/></svg></span>Contract terms <span class="right">precomputed · no key needed</span></h3>
+          <div class="seg" id="contracts" style="margin:8px 0"></div>
+          <div class="src" id="contract-src"></div>
+          <details class="ai">
+            <summary><svg class="i"><use href="#key"/></svg>Optional: re-extract with Claude (bring your own key)</summary>
+            <label class="ai-toggle"><input type="checkbox" id="ai-on"> Turn on AI extraction</label>
+            <div class="ai-row"><input id="api-key" type="password" placeholder="Your Anthropic API key (sk-ant-…)" autocomplete="off" disabled><button class="btn" id="ai-extract" type="button" disabled>Re-extract this contract</button></div>
+            <p>Off by default. The key stays in this tab and goes only to api.anthropic.com when you click. Extracted fields must quote the document. A failed check leaves the precomputed terms in place. AI cannot change an accrual or clear a flag.</p>
+          </details>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Extracted fields <span class="right" id="term-check"></span></h3>
+          <div class="scroll-x"><table class="t" id="terms"></table></div>
+          <div class="check" id="extract-check"></div>
+        </div>
+      </div>
+      <div class="notes-grid" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#pen"/></svg></span>Close memo</h3>
+          <div class="notes" id="notes"></div>
+          <div class="check" id="numcheck"></div>
+          <div class="citebox" id="citebox">Click a dotted number to see the model value behind it.</div>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Citation ledger <span class="right" id="ledger-n"></span></h3>
+          <div class="scroll-x"><table class="t" id="ledger"></table></div>
+          <p class="note">Triage notes are hypotheses. They are labeled for the owner to confirm, and they never change a figure.</p>
+        </div>
+      </div>
+    </section>
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Four steps, and a person signs the third.</h2>
+      <p class="sub">Rules propose. Evidence supports. A reviewer decides.</p>
+      <div class="flow">
+        <div><span class="n">1</span><b>Match</b>Vendors are normalized. Invoices, receipts, and POs are tied by PO number.</div>
+        <div><span class="n">2</span><b>Propose</b>Unbilled receipts and contract proration become proposed accruals.</div>
+        <div><span class="n">3</span><b>Review</b>Accept, adjust, or reject. Each action is logged with the evidence.</div>
+        <div><span class="n">4</span><b>Tie out</b>Adjusted actual rolls budget to the close, and every memo figure is checked.</div>
+      </div>
+    </section>
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">All figures are computed in the browser. Optional AI may only re-read a contract.</p>
+      <div class="grid2">
+        <div class="card"><h3>Expected cost and accrual</h3>
+<div class="formula"><b>Expected to date</b> = contract amount × days elapsed ÷ days in term
+<b>Contract amount</b> = amended fee, if the amendment quote checks out
+<b>Unbilled</b> = max(0, November receipts − November invoices)
+<b>Proposed accrual</b> = unbilled receipts, else the proration gap
+                     when the gap is above $500 and the PO is not a milestone</div></div>
+        <div class="card"><h3>Flags and tie-out</h3>
+<div class="formula"><b>Duplicate</b> = same vendor key, same amount, similar invoice number
+<b>Cutoff</b> = posted in November, service period is not November
+<b>Overrun</b> = counted invoices &gt; PO × (1 + 5%)
+<b>Adjusted</b> = GL − cutoff − duplicates + proposed accruals
+<b>Severity</b> = exposure × rule weight
+<b>Quotes</b> = field quote is a substring of the contract</div></div>
+      </div>
+    </section>
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">It is a close-prep demo, not the subledger.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Synthetic close.</b> Harborline is fictional. The exceptions are planted so the rules can be checked.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Straight-line days.</b> Proration uses calendar days. It does not follow milestones, usage, or percentage of completion.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>A hypothesis is not a cause.</b> Triage text is labeled for the owner to confirm. It cannot clear a flag.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>The number check checks numbers.</b> It proves the memo matches the engine. It does not approve the close.</span></li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <div class="family">
+      <a href="https://ziyuli23.github.io/evm-dashboard/">Earned Value</a>
+      <a href="https://ziyuli23.github.io/schedule-risk/">Schedule Risk</a>
+      <a href="https://ziyuli23.github.io/variance-notes/">Variance Notes</a>
+      <a href="https://ziyuli23.github.io/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="https://ziyuli23.github.io/hydrogen-lcoh/">Cost of Hydrogen</a>
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/" aria-current="page">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+    </div>
+    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+
+  <script>
+/* Accrual Detective engine. Deterministic close rules for a synthetic November 2026. */
+const AD = (() => {
+  const CLOSE = '2026-11-30';
+  const PERIOD = '2026-11';
+  const TOLERANCE = 0.05;
+  const MATERIAL_ABS = 25000;
+  const MATERIAL_PCT = 0.10;
+  const SWING = 10000;
+
+  const ALIASES = {
+    'northwind cloud': 'northwind cloud',
+    'northwind cloud inc': 'northwind cloud',
+    'n wind cloud': 'northwind cloud',
+    'brightline staffing': 'brightline staffing',
+    'brightline staffing llc': 'brightline staffing',
+    'paperkite events': 'paperkite events',
+    'paperkite events inc': 'paperkite events',
+    'helio research': 'helio research',
+    'helio research co': 'helio research',
+    'lumen print': 'lumen print',
+    'lumen print co': 'lumen print',
+    'cedar legal': 'cedar legal',
+    'oak and pine facilities': 'oak and pine facilities',
+    'oak pine facilities': 'oak and pine facilities',
+    'riverbend support': 'riverbend support',
+    'fieldnote media': 'fieldnote media',
+  };
+
+  function normVendor(name) {
+    const s = String(name || '').toLowerCase().replace(/[.,]/g, ' ').replace(/\b(inc|llc|corp|co|company)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return ALIASES[s] || s;
+  }
+
+  const POS = [
+    { id: 'PO-1042', vendor: 'Northwind Cloud', dept: 'Engineering', gl: '5120 Hosting', amount: 180000, start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', contract: 'C-HOST' },
+    { id: 'PO-1018', vendor: 'Brightline Staffing', dept: 'Engineering', gl: '5210 Contractors', amount: 96000, start: '2026-06-01', end: '2026-11-30', cadence: 'monthly', contract: 'C-STAFF' },
+    { id: 'PO-1107', vendor: 'Paperkite Events', dept: 'Marketing', gl: '5340 Events', amount: 40000, start: '2026-10-01', end: '2026-12-31', cadence: 'milestone', contract: 'C-EVENT' },
+    { id: 'PO-1088', vendor: 'Helio Research', dept: 'Product', gl: '5310 Research', amount: 60000, start: '2026-07-01', end: '2026-12-31', cadence: 'monthly', contract: 'C-HELIO' },
+    { id: 'PO-1060', vendor: 'Lumen Print Co', dept: 'Marketing', gl: '5330 Print', amount: 30000, start: '2026-01-01', end: '2026-12-31', cadence: 'as-needed', contract: 'C-PRINT' },
+    { id: 'PO-1033', vendor: 'Cedar Legal', dept: 'G&A', gl: '5410 Legal', amount: 72000, start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', contract: 'C-LEGAL' },
+    { id: 'PO-1021', vendor: 'Oak and Pine Facilities', dept: 'G&A', gl: '5420 Facilities', amount: 144000, start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', contract: 'C-FAC' },
+    { id: 'PO-1094', vendor: 'Riverbend Support', dept: 'Customer Success', gl: '5220 Support', amount: 54000, start: '2026-04-01', end: '2026-12-31', cadence: 'monthly', contract: 'C-SUP' },
+    { id: 'PO-1112', vendor: 'Fieldnote Media', dept: 'Marketing', gl: '5350 Programs', amount: 80000, start: '2026-11-01', end: '2026-12-31', cadence: 'milestone', contract: 'C-MEDIA' },
+  ];
+
+  const RECEIPTS = [
+    { id: 'R-9001', po: 'PO-1042', vendor: 'N. Wind Cloud', date: '2026-11-30', amount: 15000, desc: 'November hosting' },
+    { id: 'R-9002', po: 'PO-1042', vendor: 'Northwind Cloud Inc.', date: '2026-11-18', amount: 48000, desc: 'Burst capacity, November' },
+    { id: 'R-8840', po: 'PO-1018', vendor: 'Brightline Staffing LLC', date: '2026-11-15', amount: 16000, desc: 'November contractors' },
+    { id: 'R-8702', po: 'PO-1033', vendor: 'Cedar Legal', date: '2026-11-30', amount: 6000, desc: 'November retainer' },
+    { id: 'R-8708', po: 'PO-1021', vendor: 'Oak Pine Facilities', date: '2026-11-01', amount: 12000, desc: 'November facilities' },
+    { id: 'R-8711', po: 'PO-1094', vendor: 'Riverbend Support', date: '2026-11-30', amount: 6000, desc: 'November support desk' },
+  ];
+
+  const INVOICES = [
+    { id: 'INV-6401', po: 'PO-1042', vendor: 'Northwind Cloud, Inc.', date: '2026-10-31', posted: '2026-10', service: '2026-10', amount: 15000, desc: 'October hosting' },
+    { id: 'INV-6510', po: 'PO-1042', vendor: 'Northwind Cloud', date: '2026-09-30', posted: '2026-09', service: '2026-09', amount: 15000, desc: 'September hosting' },
+    { id: 'INV-6204', po: 'PO-1042', vendor: 'Northwind Cloud', date: '2026-08-31', posted: '2026-08', service: '2026-08', amount: 120000, desc: 'January through August hosting, billed late in one invoice' },
+    { id: 'INV-7018', po: 'PO-1018', vendor: 'Brightline Staffing', date: '2026-11-20', posted: '2026-11', service: '2026-11', amount: 112400, desc: 'Contractor invoices through November, above the PO' },
+    { id: 'INV-8831', po: 'PO-1107', vendor: 'Paperkite Events Inc.', date: '2026-12-02', posted: '2026-11', service: '2026-12', amount: 12400, desc: 'December event deposit posted in November' },
+    { id: 'INV-7740', po: 'PO-1088', vendor: 'Helio Research Co', date: '2026-10-31', posted: '2026-10', service: '2026-10', amount: 40000, desc: 'Research fees billed on the original SOW' },
+    { id: 'INV-7701', po: 'PO-1060', vendor: 'Lumen Print Co', date: '2026-11-12', posted: '2026-11', service: '2026-11', amount: 9750, desc: 'November print run' },
+    { id: 'INV-7701A', po: 'PO-1060', vendor: 'Lumen Print', date: '2026-11-14', posted: '2026-11', service: '2026-11', amount: 9750, desc: 'November print run, second copy' },
+    { id: 'INV-7330', po: 'PO-1033', vendor: 'Cedar Legal', date: '2026-10-31', posted: '2026-10', service: '2026-10', amount: 60000, desc: 'January through October legal retainer' },
+    { id: 'INV-7333', po: 'PO-1033', vendor: 'Cedar Legal', date: '2026-11-28', posted: '2026-11', service: '2026-11', amount: 6000, desc: 'November legal retainer' },
+    { id: 'INV-7338', po: 'PO-1021', vendor: 'Oak and Pine Facilities', date: '2026-10-31', posted: '2026-10', service: '2026-10', amount: 120000, desc: 'January through October facilities' },
+    { id: 'INV-7340', po: 'PO-1021', vendor: 'Oak and Pine Facilities', date: '2026-11-05', posted: '2026-11', service: '2026-11', amount: 12000, desc: 'November facilities' },
+    { id: 'INV-7408', po: 'PO-1094', vendor: 'Riverbend Support', date: '2026-10-31', posted: '2026-10', service: '2026-10', amount: 42000, desc: 'April through October support' },
+    { id: 'INV-7412', po: 'PO-1094', vendor: 'Riverbend Support', date: '2026-11-29', posted: '2026-11', service: '2026-11', amount: 6000, desc: 'November support' },
+    { id: 'INV-6902', po: 'PO-1112', vendor: 'Fieldnote Media', date: '2026-11-22', posted: '2026-11', service: '2026-11', amount: 20000, desc: 'November program, partial; campaign slipped' },
+  ];
+
+  const PRIOR = [
+    { po: 'PO-1042', amount: 0 },
+    { po: 'PO-1094', amount: 22000 },
+    { po: 'PO-1088', amount: 8000 },
+  ];
+
+  const BUDGET = [
+    { dept: 'Engineering', gl: 'Hosting and contractors', amount: 52000 },
+    { dept: 'Product', gl: 'Research', amount: 14000 },
+    { dept: 'Marketing', gl: 'Programs, events, print', amount: 110000 },
+    { dept: 'G&A', gl: 'Legal and facilities', amount: 18000 },
+    { dept: 'Customer Success', gl: 'Support', amount: 6000 },
+  ];
+
+  const GL = [
+    { dept: 'Engineering', amount: 112400, note: 'Brightline invoices posted in November' },
+    { dept: 'Product', amount: 0, note: 'No Helio invoice posted in November' },
+    { dept: 'Marketing', amount: 42150, note: 'Print, duplicate print, December event deposit, partial program' },
+    { dept: 'G&A', amount: 18000, note: 'Legal and facilities' },
+    { dept: 'Customer Success', amount: 6000, note: 'November support invoice' },
+  ];
+
+  const CONTRACTS = [
+    { id: 'C-HOST', po: 'PO-1042', title: 'Northwind Cloud hosting order',
+      text: 'Order form C-HOST between Harborline and Northwind Cloud.\nMonthly fee: $15,000.\nService term: 1 Jan 2026 through 31 Dec 2026.\nBilling cadence: monthly, in arrears.\nBurst capacity is billed separately and is not part of the monthly fee.' },
+    { id: 'C-STAFF', po: 'PO-1018', title: 'Brightline Staffing SOW',
+      text: 'Statement of work C-STAFF with Brightline Staffing.\nNot-to-exceed fee: $96,000.\nService term: 1 Jun 2026 through 30 Nov 2026.\nBilling cadence: monthly.\nWork above the not-to-exceed amount requires a written change order.' },
+    { id: 'C-EVENT', po: 'PO-1107', title: 'Paperkite Events agreement',
+      text: 'Agreement C-EVENT with Paperkite Events.\nTotal fee: $40,000.\nService term: 1 Oct 2026 through 31 Dec 2026.\nBilling cadence: milestone.\nThe December event deposit is due in December 2026, not November.' },
+    { id: 'C-HELIO', po: 'PO-1088', title: 'Helio Research SOW and amendment',
+      text: 'Statement of work C-HELIO with Helio Research.\nOriginal fee: $60,000.\nService term: 1 Jul 2026 through 31 Dec 2026.\nBilling cadence: monthly.\nAmendment A1, effective 1 Sep 2026: the fee increases to $84,000. The service term is unchanged.' },
+    { id: 'C-PRINT', po: 'PO-1060', title: 'Lumen Print purchasing terms',
+      text: 'Purchasing terms C-PRINT with Lumen Print Co.\nAnnual cap: $30,000.\nService term: 1 Jan 2026 through 31 Dec 2026.\nBilling cadence: as-needed.\nA second invoice for the same print run is not payable.' },
+    { id: 'C-LEGAL', po: 'PO-1033', title: 'Cedar Legal retainer',
+      text: 'Retainer C-LEGAL with Cedar Legal.\nMonthly fee: $6,000.\nService term: 1 Jan 2026 through 31 Dec 2026.\nBilling cadence: monthly.' },
+    { id: 'C-FAC', po: 'PO-1021', title: 'Oak and Pine facilities agreement',
+      text: 'Facilities agreement C-FAC with Oak and Pine Facilities.\nMonthly fee: $12,000.\nService term: 1 Jan 2026 through 31 Dec 2026.\nBilling cadence: monthly.' },
+    { id: 'C-SUP', po: 'PO-1094', title: 'Riverbend Support SOW',
+      text: 'Statement of work C-SUP with Riverbend Support.\nMonthly fee: $6,000.\nService term: 1 Apr 2026 through 31 Dec 2026.\nBilling cadence: monthly.\nOctober support was accrued and has since been invoiced.' },
+    { id: 'C-MEDIA', po: 'PO-1112', title: 'Fieldnote Media program order',
+      text: 'Program order C-MEDIA with Fieldnote Media.\nTotal fee: $80,000.\nService term: 1 Nov 2026 through 31 Dec 2026.\nBilling cadence: milestone.\nThe November campaign slipped; $20,000 was billed in November and the balance moves to December.' },
+  ];
+
+  // Precomputed extractions. Each quote is an exact substring; offsets are filled and checked at load.
+  const PRECOMPUTED = {
+    'C-HOST': { vendor: 'Northwind Cloud', fee: 15000, fee_basis: 'monthly', start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', amended_fee: null,
+      quotes: { vendor: 'Northwind Cloud', fee: 'Monthly fee: $15,000.', start: '1 Jan 2026', end: '31 Dec 2026', cadence: 'Billing cadence: monthly, in arrears.' } },
+    'C-STAFF': { vendor: 'Brightline Staffing', fee: 96000, fee_basis: 'total', start: '2026-06-01', end: '2026-11-30', cadence: 'monthly', amended_fee: null,
+      quotes: { vendor: 'Brightline Staffing', fee: 'Not-to-exceed fee: $96,000.', start: '1 Jun 2026', end: '30 Nov 2026', cadence: 'Billing cadence: monthly.' } },
+    'C-EVENT': { vendor: 'Paperkite Events', fee: 40000, fee_basis: 'total', start: '2026-10-01', end: '2026-12-31', cadence: 'milestone', amended_fee: null,
+      quotes: { vendor: 'Paperkite Events', fee: 'Total fee: $40,000.', start: '1 Oct 2026', end: '31 Dec 2026', cadence: 'Billing cadence: milestone.' } },
+    'C-HELIO': { vendor: 'Helio Research', fee: 60000, fee_basis: 'total', start: '2026-07-01', end: '2026-12-31', cadence: 'monthly', amended_fee: 84000,
+      quotes: { vendor: 'Helio Research', fee: 'Original fee: $60,000.', start: '1 Jul 2026', end: '31 Dec 2026', cadence: 'Billing cadence: monthly.', amended: 'the fee increases to $84,000' } },
+    'C-PRINT': { vendor: 'Lumen Print Co', fee: 30000, fee_basis: 'total', start: '2026-01-01', end: '2026-12-31', cadence: 'as-needed', amended_fee: null,
+      quotes: { vendor: 'Lumen Print Co', fee: 'Annual cap: $30,000.', start: '1 Jan 2026', end: '31 Dec 2026', cadence: 'Billing cadence: as-needed.' } },
+    'C-LEGAL': { vendor: 'Cedar Legal', fee: 6000, fee_basis: 'monthly', start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', amended_fee: null,
+      quotes: { vendor: 'Cedar Legal', fee: 'Monthly fee: $6,000.', start: '1 Jan 2026', end: '31 Dec 2026', cadence: 'Billing cadence: monthly.' } },
+    'C-FAC': { vendor: 'Oak and Pine Facilities', fee: 12000, fee_basis: 'monthly', start: '2026-01-01', end: '2026-12-31', cadence: 'monthly', amended_fee: null,
+      quotes: { vendor: 'Oak and Pine Facilities', fee: 'Monthly fee: $12,000.', start: '1 Jan 2026', end: '31 Dec 2026', cadence: 'Billing cadence: monthly.' } },
+    'C-SUP': { vendor: 'Riverbend Support', fee: 6000, fee_basis: 'monthly', start: '2026-04-01', end: '2026-12-31', cadence: 'monthly', amended_fee: null,
+      quotes: { vendor: 'Riverbend Support', fee: 'Monthly fee: $6,000.', start: '1 Apr 2026', end: '31 Dec 2026', cadence: 'Billing cadence: monthly.' } },
+    'C-MEDIA': { vendor: 'Fieldnote Media', fee: 80000, fee_basis: 'total', start: '2026-11-01', end: '2026-12-31', cadence: 'milestone', amended_fee: null,
+      quotes: { vendor: 'Fieldnote Media', fee: 'Total fee: $80,000.', start: '1 Nov 2026', end: '31 Dec 2026', cadence: 'Billing cadence: milestone.' } },
+  };
+
+  const TRIAGE = {
+    unbilled: { category: 'unbilled receipt', hypothesis: 'hypothesis, confirm with owner: November hosting and burst capacity were received and not invoiced.', action: 'Accrue the unbilled receipts and ask AP whether the vendor invoice is in transit.' },
+    cutoff: { category: 'period cutoff', hypothesis: 'hypothesis, confirm with owner: the December deposit was posted to the November ledger.', action: 'Reverse the November posting and record the deposit in December.' },
+    duplicate: { category: 'duplicate invoice', hypothesis: 'hypothesis, confirm with owner: the second print invoice repeats the first.', action: 'Hold the second invoice and confirm with the vendor before payment.' },
+    overrun: { category: 'PO overrun', hypothesis: 'hypothesis, confirm with owner: contractor billings exceeded the not-to-exceed fee.', action: 'Stop further payment until a change order or a credit is on file.' },
+    amendment: { category: 'amendment', hypothesis: 'hypothesis, confirm with owner: billings still follow the original fee after the amendment.', action: 'Accrue on the amended fee and ask the vendor to rebill.' },
+    timing: { category: 'timing', hypothesis: 'hypothesis, confirm with owner: the program variance is the slipped campaign, not a missed accrual.', action: 'Leave the budget variance with Marketing and do not accrue the unbilled balance twice.' },
+    swing: { category: 'accrual swing', hypothesis: 'hypothesis, confirm with owner: last month’s support accrual reversed after the invoice posted.', action: 'Confirm the prior accrual reversed and the November invoice is the only support cost.' },
+  };
+
+  const utc = s => new Date(s + 'T00:00:00Z');
+  const daysInclusive = (a, b) => Math.round((utc(b) - utc(a)) / 86400000) + 1;
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  function similarInvoice(a, b) {
+    const x = String(a).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const y = String(b).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (x === y) return true;
+    if (x.startsWith(y) || y.startsWith(x)) return true;
+    return false;
+  }
+
+  function validatedTerms() {
+    const out = {};
+    for (const c of CONTRACTS) {
+      const ex = PRECOMPUTED[c.id];
+      const errs = [];
+      for (const [k, q] of Object.entries(ex.quotes)) {
+        const at = c.text.indexOf(q);
+        if (at < 0) errs.push(k + ' quote missing');
+      }
+      const feeQuote = ex.quotes.fee;
+      if (!String(feeQuote).replace(/,/g, '').includes(String(ex.fee))) errs.push('fee not in quote');
+      if (ex.amended_fee != null && !String(ex.quotes.amended).replace(/,/g, '').includes(String(ex.amended_fee))) errs.push('amended fee not in quote');
+      out[c.id] = { ...ex, ok: errs.length === 0, errs, offsets: Object.fromEntries(Object.entries(ex.quotes).map(([k, q]) => [k, c.text.indexOf(q)])) };
+    }
+    return out;
+  }
+
+  function contractAmount(po, terms) {
+    const t = terms[po.contract];
+    if (!t || !t.ok) return po.amount;
+    if (t.amended_fee != null) return t.amended_fee;
+    if (t.fee_basis === 'monthly') {
+      const months = (utc(po.end).getUTCFullYear() - utc(po.start).getUTCFullYear()) * 12 + (utc(po.end).getUTCMonth() - utc(po.start).getUTCMonth()) + 1;
+      return t.fee * months;
+    }
+    return t.fee;
+  }
+
+  function expectedToDate(po, amount) {
+    if (CLOSE < po.start) return 0;
+    const end = CLOSE < po.end ? CLOSE : po.end;
+    const term = daysInclusive(po.start, po.end);
+    const elapsed = daysInclusive(po.start, end);
+    return amount * elapsed / term;
+  }
+
+  function run() {
+    const terms = validatedTerms();
+    const invoices = INVOICES.map(inv => ({ ...inv, vendorKey: normVendor(inv.vendor) }));
+    const receipts = RECEIPTS.map(r => ({ ...r, vendorKey: normVendor(r.vendor) }));
+
+    const dupIds = new Set();
+    for (let i = 0; i < invoices.length; i++) {
+      for (let j = i + 1; j < invoices.length; j++) {
+        const a = invoices[i], b = invoices[j];
+        if (a.vendorKey === b.vendorKey && a.amount === b.amount && similarInvoice(a.id, b.id) && a.po === b.po) dupIds.add(b.id);
+      }
+    }
+
+    const rows = POS.map(po => {
+      const vendorKey = normVendor(po.vendor);
+      const amount = contractAmount(po, terms);
+      const expected = expectedToDate(po, amount);
+      const poInvoices = invoices.filter(inv => inv.po === po.id && inv.vendorKey === vendorKey);
+      const valid = poInvoices.filter(inv => !dupIds.has(inv.id) && inv.service === PERIOD || (!dupIds.has(inv.id) && inv.posted !== PERIOD && inv.service !== PERIOD));
+      // Invoiced-to-date for the close: valid invoices with service on or before November, excluding duplicates and future-period services.
+      const counted = poInvoices.filter(inv => !dupIds.has(inv.id) && inv.service <= PERIOD);
+      const invoiced = sum(counted.map(inv => inv.amount));
+      const poReceipts = receipts.filter(r => r.po === po.id && r.vendorKey === vendorKey);
+      const received = sum(poReceipts.map(r => r.amount));
+      // Receipts in this sample are November receipts. Prior receipts are assumed invoiced, so unbilled uses November receipts vs November invoices.
+      const novInvoiced = sum(counted.filter(inv => inv.service === PERIOD).map(inv => inv.amount));
+      const unbilled = Math.max(0, received - novInvoiced);
+      const prior = (PRIOR.find(p => p.po === po.id) || { amount: 0 }).amount;
+      const prorationGap = Math.max(0, expected - invoiced);
+      let proposed = 0;
+      let basis = 'none';
+      if (unbilled > 0) { proposed = unbilled; basis = 'unbilled receipts'; }
+      else if (po.cadence !== 'as-needed' && po.cadence !== 'milestone' && prorationGap > 500) {
+        proposed = prorationGap;
+        basis = (terms[po.contract] && terms[po.contract].amended_fee != null) ? 'amended contract proration' : 'contract proration';
+      }
+      proposed = Math.max(0, proposed - 0); // prior accruals reverse when the invoice posts; this close proposes the new balance
+      const overrun = Math.max(0, invoiced - po.amount * (1 + TOLERANCE));
+      return {
+        po: po.id, vendor: po.vendor, vendorKey, dept: po.dept, gl: po.gl,
+        poAmount: po.amount, contractAmount: amount, expected, invoiced, received,
+        novInvoiced, unbilled, proposed, basis, prior, overrun,
+        receipts: poReceipts.map(r => r.id), invoices: poInvoices.map(i => i.id),
+        aliases: [...new Set([po.vendor, ...poInvoices.map(i => i.vendor), ...poReceipts.map(r => r.vendor)])],
+      };
+    });
+
+    const flags = [];
+    const push = (f) => flags.push(f);
+
+    for (const row of rows) {
+      if (row.unbilled > 0) {
+        push({ id: 'F-UNBILLED-' + row.po, rule: 'unbilled', po: row.po, dept: row.dept, exposure: row.unbilled, weight: 1,
+          title: 'Services received, not invoiced', evidence: row.receipts.concat(row.invoices), detail: row.vendor + ' receipts exceed November invoices by the unbilled amount.' });
+      }
+      if (row.overrun > 0) {
+        push({ id: 'F-OVERRUN-' + row.po, rule: 'overrun', po: row.po, dept: row.dept, exposure: row.invoiced - row.poAmount, weight: 0.7,
+          title: 'Invoices exceed the PO', evidence: row.invoices, detail: 'Counted invoices are above the PO tolerance of 5%.' });
+      }
+      const t = terms[POS.find(p => p.id === row.po).contract];
+      if (t && t.amended_fee != null && row.proposed > 0) {
+        push({ id: 'F-AMEND-' + row.po, rule: 'amendment', po: row.po, dept: row.dept, exposure: row.proposed, weight: 0.85,
+          title: 'Accrual uses the amended fee', evidence: [POS.find(p => p.id === row.po).contract], detail: 'The amendment changes the fee. Proration uses the validated amended amount.' });
+      }
+      if (Math.abs(row.proposed - row.prior) > SWING && row.prior > 0) {
+        push({ id: 'F-SWING-' + row.po, rule: 'swing', po: row.po, dept: row.dept, exposure: Math.abs(row.proposed - row.prior), weight: 0.4,
+          title: 'Accrual moved vs last month', evidence: [row.po], detail: 'Proposed accrual differs from the prior-month accrual by more than the swing threshold.' });
+      }
+    }
+
+    for (const inv of invoices) {
+      if (dupIds.has(inv.id)) {
+        push({ id: 'F-DUP-' + inv.id, rule: 'duplicate', po: inv.po, dept: (POS.find(p => p.id === inv.po) || {}).dept, exposure: inv.amount, weight: 0.9,
+          title: 'Duplicate invoice', evidence: invoices.filter(x => x.po === inv.po && x.amount === inv.amount).map(x => x.id), detail: inv.id + ' repeats another invoice for the same vendor and amount.' });
+      }
+      if (inv.posted === PERIOD && inv.service !== PERIOD) {
+        push({ id: 'F-CUTOFF-' + inv.id, rule: 'cutoff', po: inv.po, dept: (POS.find(p => p.id === inv.po) || {}).dept, exposure: inv.amount, weight: 0.8,
+          title: 'Invoice posted to the wrong month', evidence: [inv.id, inv.po], detail: 'Service period ' + inv.service + ' was posted to ' + inv.posted + '.' });
+      }
+    }
+
+    // Alias evidence: a receipt whose raw vendor differs from the PO vendor but normalizes to the same key.
+    const aliasHits = receipts.filter(r => {
+      const po = POS.find(p => p.id === r.po);
+      return po && r.vendor !== po.vendor && normVendor(r.vendor) === normVendor(po.vendor);
+    });
+
+    const cutoffTotal = sum(invoices.filter(inv => inv.posted === PERIOD && inv.service !== PERIOD).map(inv => inv.amount));
+    const dupTotal = sum(invoices.filter(inv => dupIds.has(inv.id)).map(inv => inv.amount));
+
+    const accrualByDept = {};
+    rows.forEach(r => { accrualByDept[r.dept] = (accrualByDept[r.dept] || 0) + r.proposed; });
+
+    const recon = BUDGET.map(b => {
+      const gl = (GL.find(g => g.dept === b.dept) || { amount: 0 }).amount;
+      const accrual = accrualByDept[b.dept] || 0;
+      const cutoff = sum(invoices.filter(inv => inv.posted === PERIOD && inv.service !== PERIOD && (POS.find(p => p.id === inv.po) || {}).dept === b.dept).map(inv => inv.amount));
+      const duplicate = sum(invoices.filter(inv => dupIds.has(inv.id) && (POS.find(p => p.id === inv.po) || {}).dept === b.dept).map(inv => inv.amount));
+      const adjusted = gl - cutoff - duplicate + accrual;
+      const variance = adjusted - b.amount;
+      const material = Math.abs(variance) >= MATERIAL_ABS || (b.amount && Math.abs(variance) / b.amount >= MATERIAL_PCT);
+      return { dept: b.dept, glName: b.gl, budget: b.amount, gl, cutoff, duplicate, accrual, adjusted, variance, material };
+    });
+
+    const marketing = recon.find(r => r.dept === 'Marketing');
+    if (marketing && marketing.material) {
+      push({ id: 'F-TIMING-MKT', rule: 'timing', po: 'PO-1112', dept: 'Marketing', exposure: Math.abs(marketing.variance), weight: 0.5,
+        title: 'Budget variance looks like timing', evidence: ['PO-1112', 'INV-6902', 'C-MEDIA'], detail: 'Marketing adjusted actual is away from budget. The program order says the campaign slipped to December.' });
+    }
+
+    flags.forEach(f => {
+      f.severity = Math.round(f.exposure * f.weight);
+      f.triage = TRIAGE[f.rule];
+      f.level = f.severity >= 40000 ? 'high' : f.severity >= 10000 ? 'medium' : 'low';
+    });
+    flags.sort((a, b) => b.severity - a.severity);
+
+    const proposedTotal = sum(rows.map(r => r.proposed));
+    return {
+      close: CLOSE, period: PERIOD, rows, flags, recon, terms, aliasHits, dupIds: [...dupIds],
+      proposedTotal, cutoffTotal, dupTotal,
+      high: flags.filter(f => f.level === 'high').length,
+      contracts: CONTRACTS, pos: POS, invoices: INVOICES, receipts: RECEIPTS,
+    };
+  }
+
+  function plantedDetected(result) {
+    const rules = new Set(result.flags.map(f => f.rule));
+    const need = ['unbilled', 'cutoff', 'duplicate', 'overrun', 'amendment', 'timing'];
+    const missing = need.filter(r => !rules.has(r));
+    const aliasOk = result.aliasHits.length >= 2;
+    return { ok: missing.length === 0 && aliasOk, missing, aliasOk, aliasCount: result.aliasHits.length };
+  }
+
+  function extractFigures(text) {
+    const out = [];
+    const re = /([+\-−]?\$?)(\d[\d,]*(?:\.\d+)?)\s*(%|[KkMmBb](?![a-zA-Z]))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      let v = parseFloat(m[2].replace(/,/g, ''));
+      const unit = (m[3] || '').toUpperCase();
+      if (unit === 'K') v *= 1e3; else if (unit === 'M') v *= 1e6;
+      const isPct = unit === '%';
+      const hasDollar = m[1].includes('$');
+      if (!isPct && !hasDollar && !unit && /^(19|20)\d\d$/.test(m[2])) continue;
+      out.push({ raw: m[0].trim(), value: isPct ? v / 100 : v, kind: isPct ? 'pct' : 'money' });
+    }
+    return out;
+  }
+  function unsupportedFigures(text, facts) {
+    return extractFigures(text).filter(fig => !facts.some(f => {
+      if (f.kind === 'pct') return fig.kind === 'pct' && Math.abs(fig.value - f.value) <= 0.0006;
+      if (f.kind === 'count') return fig.kind === 'money' && Math.abs(fig.value - f.value) < 0.001;
+      return fig.kind === 'money' && Math.abs(fig.value - f.value) <= 0.51;
+    }));
+  }
+
+  return {
+    CLOSE, PERIOD, POS, RECEIPTS, INVOICES, CONTRACTS, PRECOMPUTED, TRIAGE, BUDGET,
+    normVendor, validatedTerms, run, plantedDetected, extractFigures, unsupportedFigures, clone,
+  };
+})();
+
+
+  </script>
+  <script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = n => (n < 0 ? '−$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const ic = n => '<svg class="i"><use href="#' + n + '"/></svg>';
+  const result = AD.run();
+  const state = { filter: 'all', selected: null, decisions: {}, log: [], contract: 'C-HELIO' };
+  const FACTS = {};
+  let lastCheck = null;
+
+  function visibleFlags() {
+    return result.flags.filter(f => {
+      if (state.filter === 'high') return f.level === 'high';
+      if (state.filter === 'open') return !state.decisions[f.id];
+      return true;
+    });
+  }
+
+  function renderStats() {
+    const open = result.flags.filter(f => !state.decisions[f.id]).length;
+    $('stats').innerHTML = [
+      ['Proposed accruals', money(result.proposedTotal), result.rows.filter(r => r.proposed > 0).length + ' purchase orders'],
+      ['Flags', String(result.flags.length), result.high + ' high severity'],
+      ['Still open', String(open), 'reviewer has not acted'],
+      ['Cutoff reversal', money(result.cutoffTotal), 'posted to the wrong month'],
+    ].map(c => '<div class="stat"><div class="k">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="s">' + c[2] + '</div></div>').join('');
+  }
+
+  function renderQueue() {
+    const rows = visibleFlags();
+    $('queue-n').textContent = rows.length + ' shown';
+    $('queue').innerHTML = '<thead><tr><th>Flag</th><th>Rule</th><th>Exposure</th><th>Severity</th><th>Status</th></tr></thead><tbody>'
+      + rows.map(f => '<tr data-id="' + f.id + '" style="cursor:pointer"><td style="text-align:left">' + esc(f.title) + '<div class="note" style="margin:0">' + esc(f.po) + ' · ' + esc(f.dept) + '</div></td><td>' + esc(f.rule) + '</td><td>' + money(f.exposure) + '</td><td><span class="pill ' + (f.level === 'high' ? 'bad' : f.level === 'medium' ? 'warn' : 'good') + '">' + f.level + '</span></td><td>' + esc((state.decisions[f.id] && state.decisions[f.id].action) || 'open') + '</td></tr>').join('')
+      + '</tbody>';
+    $('queue').querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', () => { state.selected = tr.dataset.id; renderEvidence(); }));
+  }
+
+  function highlight(text, quotes) {
+    const spans = [];
+    quotes.forEach(q => { const i = text.indexOf(q); if (i >= 0) spans.push([i, i + q.length]); });
+    spans.sort((a, b) => a[0] - b[0]);
+    let html = '', pos = 0;
+    spans.forEach(([a, b]) => { if (a < pos) return; html += esc(text.slice(pos, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>'; pos = b; });
+    return html + esc(text.slice(pos));
+  }
+
+  function renderEvidence() {
+    const f = result.flags.find(x => x.id === state.selected);
+    if (!f) return;
+    $('ev-title').textContent = f.id;
+    $('review').hidden = false;
+    const po = AD.POS.find(p => p.id === f.po);
+    const contract = AD.CONTRACTS.find(c => c.po === f.po);
+    const inv = AD.INVOICES.filter(i => f.evidence.includes(i.id) || i.po === f.po);
+    const rec = AD.RECEIPTS.filter(r => f.evidence.includes(r.id) || r.po === f.po);
+    const triage = f.triage;
+    $('evidence').innerHTML = '<p><b>' + esc(f.title) + '</b></p><p>' + esc(f.detail) + '</p>'
+      + '<p>Engine exposure ' + money(f.exposure) + '. Rule weight ' + f.weight + '.</p>'
+      + (triage ? '<p><b>' + esc(triage.hypothesis) + '</b> ' + esc(triage.action) + '</p>' : '')
+      + (po ? '<p>PO ' + esc(po.id) + ' · ' + esc(po.vendor) + ' · ' + money(po.amount) + ' · ' + esc(po.start) + ' to ' + esc(po.end) + '</p>' : '')
+      + '<div class="scroll-x"><table class="t"><thead><tr><th>Document</th><th>Vendor</th><th>Amount</th></tr></thead><tbody>'
+      + inv.map(i => '<tr><td>' + esc(i.id) + '</td><td style="text-align:left">' + esc(i.vendor) + '</td><td>' + money(i.amount) + '</td></tr>').join('')
+      + rec.map(r => '<tr><td>' + esc(r.id) + '</td><td style="text-align:left">' + esc(r.vendor) + '</td><td>' + money(r.amount) + '</td></tr>').join('')
+      + '</tbody></table></div>'
+      + (contract ? '<div class="src" style="margin-top:10px">' + highlight(contract.text, Object.values((result.terms[contract.id] || {}).quotes || {})) + '</div>' : '');
+  }
+
+  function logAction(action) {
+    const f = result.flags.find(x => x.id === state.selected);
+    if (!f) return;
+    const before = state.decisions[f.id] || { action: 'open', amount: f.exposure };
+    let amount = f.exposure;
+    if (action === 'adjust') {
+      amount = +$('adjust-amt').value;
+      if (!isFinite(amount)) { $('adjust-amt').focus(); return; }
+    }
+    const after = { action, amount, engineAmount: f.exposure };
+    state.decisions[f.id] = after;
+    state.log.push({ ts: new Date().toISOString(), actor: 'Reviewer', flag: f.id, action, before, after, evidence: f.evidence, note: 'Engine amount unchanged at ' + f.exposure });
+    $('adjust-wrap').hidden = action !== 'adjust';
+    render();
+  }
+
+  function renderAudit() {
+    $('audit-n').textContent = state.log.length + ' entries';
+    $('audit').innerHTML = '<thead><tr><th>When</th><th>Flag</th><th>Action</th><th>Reviewer amount</th></tr></thead><tbody>'
+      + (state.log.length ? state.log.map(e => '<tr><td style="text-align:left">' + esc(e.ts.replace('T', ' ').slice(0, 19)) + '</td><td>' + esc(e.flag) + '</td><td>' + esc(e.action) + '</td><td>' + money(e.after.amount) + '</td></tr>').join('') : '<tr><td colspan="4" style="text-align:left">No reviewer actions yet.</td></tr>')
+      + '</tbody>';
+  }
+
+  function renderTables() {
+    $('accruals').innerHTML = '<thead><tr><th>PO</th><th>Vendor</th><th>Expected</th><th>Invoiced</th><th>Proposed</th><th>Basis</th></tr></thead><tbody>'
+      + result.rows.map(r => '<tr><td>' + r.po + '</td><td style="text-align:left">' + esc(r.vendor) + '</td><td>' + money(r.expected) + '</td><td>' + money(r.invoiced) + '</td><td>' + money(r.proposed) + '</td><td style="text-align:left">' + esc(r.basis) + '</td></tr>').join('')
+      + '</tbody>';
+    $('aliases').textContent = result.aliasHits.map(a => a.vendor + ' → ' + a.vendorKey).join('; ');
+    $('recon').innerHTML = '<thead><tr><th>Dept</th><th>Budget</th><th>GL</th><th>Accrual</th><th>Adjusted</th><th>Variance</th></tr></thead><tbody>'
+      + result.recon.map(r => '<tr><td>' + esc(r.dept) + '</td><td>' + money(r.budget) + '</td><td>' + money(r.gl) + '</td><td>' + money(r.accrual) + '</td><td>' + money(r.adjusted) + '</td><td>' + money(r.variance) + '</td></tr>').join('')
+      + '</tbody>';
+  }
+
+  function renderContract() {
+    $('contracts').innerHTML = AD.CONTRACTS.map(c => '<button type="button" data-v="' + c.id + '" aria-pressed="' + (state.contract === c.id) + '">' + esc(c.id) + '</button>').join('');
+    $('contracts').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.contract = b.dataset.v; renderContract(); }));
+    const c = AD.CONTRACTS.find(x => x.id === state.contract);
+    const t = result.terms[c.id];
+    $('contract-src').innerHTML = highlight(c.text, Object.values(t.quotes));
+    const fields = [['Vendor', t.vendor, t.quotes.vendor], ['Fee', t.fee, t.quotes.fee], ['Start', t.start, t.quotes.start], ['End', t.end, t.quotes.end], ['Cadence', t.cadence, t.quotes.cadence]];
+    if (t.amended_fee != null) fields.push(['Amended fee', t.amended_fee, t.quotes.amended]);
+    $('terms').innerHTML = '<thead><tr><th>Field</th><th>Value</th><th style="text-align:left">Quote</th></tr></thead><tbody>'
+      + fields.map(f => '<tr><td>' + f[0] + '</td><td>' + esc(f[1]) + '</td><td style="text-align:left">' + esc(f[2]) + '</td></tr>').join('') + '</tbody>';
+    $('term-check').textContent = t.ok ? 'cited' : 'needs review';
+    $('extract-check').className = 'check ' + (t.ok ? 'ok' : 'bad');
+    $('extract-check').innerHTML = ic(t.ok ? 'check' : 'alert') + '<span>' + (t.ok ? 'Every field quote was found in the contract, and the fee appears in its quote.' : 'A field failed the quote check.') + '</span>';
+  }
+
+  function cite(id) {
+    const f = FACTS[id];
+    const shown = f.kind === 'count' ? String(f.value) : money(f.value);
+    return '<button type="button" class="cite" data-fact="' + id + '">' + shown + '<sup></sup></button>';
+  }
+  function buildNotes() {
+    Object.keys(FACTS).forEach(k => delete FACTS[k]);
+    const add = (id, value, kind, desc) => { FACTS[id] = { value, kind, desc }; };
+    add('prop', result.proposedTotal, 'money', 'Proposed accrual total');
+    add('nflags', result.flags.length, 'count', 'Flag count');
+    add('unbilled', result.flags.find(f => f.rule === 'unbilled').exposure, 'money', 'Unbilled receipt exposure');
+    add('amend', result.rows.find(r => r.po === 'PO-1088').proposed, 'money', 'Helio amended proration');
+    add('over', result.flags.find(f => f.rule === 'overrun').exposure, 'money', 'PO overrun exposure');
+    add('cut', result.cutoffTotal, 'money', 'Wrong-month invoice');
+    add('dup', result.dupTotal, 'money', 'Duplicate invoice');
+    add('mkt', Math.abs(result.recon.find(r => r.dept === 'Marketing').variance), 'money', 'Marketing timing variance');
+    let h = '<h4>November close memo</h4>';
+    h += '<p>Harborline, a fictional company, has proposed accruals of ' + cite('prop') + ' and ' + cite('nflags') + ' flags. The largest receipt gap is unbilled hosting of ' + cite('unbilled') + '.</p>';
+    h += '<p>Helio Research is accrued at ' + cite('amend') + ' on the amended fee. Brightline invoices exceed the PO by ' + cite('over') + '. A December deposit of ' + cite('cut') + ' was posted in November, and a duplicate print invoice of ' + cite('dup') + ' is held out of adjusted actual.</p>';
+    h += '<p>Marketing adjusted actual is ' + cite('mkt') + ' away from budget. The program order says the campaign slipped, so the variance is flagged as timing rather than accrued again.</p>';
+    h += '<p class="note" style="margin:0">Synthetic example data. Triage lines are hypotheses for the owner to confirm.</p>';
+    return h;
+  }
+  function verifyNotes(root) {
+    const ledger = [];
+    [...root.querySelectorAll('.cite')].forEach((c, i) => {
+      const f = FACTS[c.dataset.fact];
+      const txt = c.childNodes[0].textContent;
+      const figs = AD.extractFigures(txt);
+      const ok = !!(f && figs.length === 1 && (f.kind === 'count' ? Math.abs(figs[0].value - f.value) < 0.001 : Math.abs(figs[0].value - f.value) <= 0.51));
+      c.classList.toggle('bad', !ok);
+      c.querySelector('sup').textContent = i + 1;
+      ledger.push({ n: i + 1, shown: txt, desc: f ? f.desc : '—', ok });
+    });
+    const clone = root.cloneNode(true);
+    clone.querySelectorAll('.cite').forEach(c => c.replaceWith(document.createTextNode(' ')));
+    const loose = AD.unsupportedFigures(clone.textContent, Object.values(FACTS)).filter(fg => !(fg.kind === 'money' && fg.value < 10 && !/\$/.test(fg.raw)));
+    return { ledger, loose, allOk: ledger.every(l => l.ok) && loose.length === 0, total: ledger.length };
+  }
+  function renderNotes() {
+    $('notes').innerHTML = buildNotes();
+    const res = verifyNotes($('notes'));
+    lastCheck = res;
+    $('numcheck').className = 'check ' + (res.allOk ? 'ok' : 'bad');
+    $('numcheck').innerHTML = res.allOk
+      ? ic('check') + '<span><b>Verified.</b> All ' + res.total + ' figures trace to the live model.</span>'
+      : ic('alert') + '<span><b>Check failed.</b> Flagged, not fixed.</span>';
+    $('ledger-n').textContent = res.ledger.filter(l => l.ok).length + ' / ' + res.total + ' reconciled';
+    $('ledger').innerHTML = '<thead><tr><th>#</th><th>Shown</th><th style="text-align:left">Model</th><th>Check</th></tr></thead><tbody>'
+      + res.ledger.map(l => '<tr><td>' + l.n + '</td><td>' + esc(l.shown) + '</td><td style="text-align:left">' + esc(l.desc) + '</td><td>' + (l.ok ? '✓' : '✗') + '</td></tr>').join('')
+      + res.loose.map(l => '<tr><td>—</td><td>' + esc(l.raw) + '</td><td style="text-align:left">no citation</td><td>✗</td></tr>').join('') + '</tbody>';
+  }
+
+  function render() {
+    renderStats(); renderQueue(); renderAudit(); renderTables(); renderNotes();
+    if (state.selected) renderEvidence();
+  }
+
+  function xmlEsc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function sheetML(sheets) {
+    let x = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">';
+    sheets.forEach(sh => {
+      x += '<Worksheet ss:Name="' + xmlEsc(sh.name) + '"><Table>';
+      sh.rows.forEach(r => { x += '<Row>' + r.map(c => typeof c === 'number' ? '<Cell><Data ss:Type="Number">' + c + '</Data></Cell>' : '<Cell><Data ss:Type="String">' + xmlEsc(c == null ? '' : c) + '</Data></Cell>').join('') + '</Row>'; });
+      x += '</Table></Worksheet>';
+    });
+    return x + '</Workbook>';
+  }
+  const save = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })); const a = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+  const q = s => /[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+
+  $('filter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.filter = b.dataset.v;
+    $('filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    renderQueue();
+  });
+  $('review').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'adjust') { $('adjust-wrap').hidden = false; $('adjust-amt').value = Math.round(result.flags.find(f => f.id === state.selected).exposure); }
+    logAction(b.dataset.act);
+  });
+  $('notes').addEventListener('click', e => {
+    const c = e.target.closest('.cite'); if (!c) return;
+    const f = FACTS[c.dataset.fact];
+    $('citebox').textContent = c.childNodes[0].textContent + ' → ' + f.desc + (c.classList.contains('bad') ? '. Does not reconcile.' : '. Reconciles within display rounding.');
+  });
+  $('csv').addEventListener('click', () => {
+    const lines = ['flag,rule,po,exposure,severity,status'];
+    result.flags.forEach(f => lines.push([f.id, f.rule, f.po, f.exposure, f.severity, (state.decisions[f.id] || {}).action || 'open'].map(q).join(',')));
+    lines.push('', 'po,proposed,basis');
+    result.rows.forEach(r => lines.push([r.po, r.proposed, r.basis].map(q).join(',')));
+    save('accrual-detective.csv', lines.join('\n'), 'text/csv');
+  });
+  $('json').addEventListener('click', () => save('accrual-detective-audit.json', JSON.stringify({ close: result.close, proposedTotal: result.proposedTotal, flags: result.flags.map(f => ({ id: f.id, rule: f.rule, exposure: f.exposure, evidence: f.evidence })), audit: state.log }, null, 2), 'application/json'));
+  $('xls').addEventListener('click', () => save('accrual-detective.xls', sheetML([
+    { name: 'Proposed accruals', rows: [['PO', 'Proposed', 'Basis']].concat(result.rows.map(r => [r.po, r.proposed, r.basis])) },
+    { name: 'Flags', rows: [['Flag', 'Rule', 'Exposure']].concat(result.flags.map(f => [f.id, f.rule, f.exposure])) },
+    { name: 'Budget vs adjusted', rows: [['Dept', 'Budget', 'Adjusted', 'Variance']].concat(result.recon.map(r => [r.dept, r.budget, r.adjusted, r.variance])) },
+    { name: 'Audit trail', rows: [['Time', 'Flag', 'Action', 'Amount']].concat(state.log.map(e => [e.ts, e.flag, e.action, e.after.amount])) },
+  ]), 'application/vnd.ms-excel'));
+
+  $('ai-on').addEventListener('change', () => {
+    const on = $('ai-on').checked;
+    $('api-key').disabled = !on; $('ai-extract').disabled = !on;
+  });
+  $('ai-extract').addEventListener('click', async () => {
+    const key = $('api-key').value.trim(); if (!key) { $('api-key').focus(); return; }
+    const c = AD.CONTRACTS.find(x => x.id === state.contract);
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 1200, system: 'Extract contract fields. Return ONLY JSON {vendor, fee, start, end, cadence, quotes:{vendor, fee, start, end, cadence}}. Each quote must be an exact substring. Do not compute an accrual.', messages: [{ role: 'user', content: c.text }] }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) || 'request failed');
+      const raw = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      const parsed = JSON.parse(raw.replace(/^```(?:json)?/, '').replace(/```$/, '').trim());
+      const quotes = parsed.quotes || {};
+      const bad = Object.values(quotes).filter(qt => !qt || c.text.indexOf(qt) < 0);
+      $('extract-check').className = 'check ' + (bad.length ? 'bad' : 'ok');
+      $('extract-check').innerHTML = ic(bad.length ? 'alert' : 'check') + '<span>' + (bad.length ? 'AI quotes were not found in the contract. Precomputed terms stay in place.' : 'AI quotes were found in the contract. Amounts on the queue are unchanged.') + '</span>';
+    } catch (err) {
+      $('extract-check').className = 'check bad';
+      $('extract-check').innerHTML = ic('alert') + '<span>AI extraction failed: ' + esc(err.message) + '. Precomputed terms stay in place.</span>';
+    }
+  });
+
+  renderContract();
+  render();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  window.ADApp = { result, state, render, verifyNotes, get lastCheck() { return lastCheck; } };
+})();
+
+  </script>
+</body>
+</html>

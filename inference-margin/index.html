@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inference Margin · AI unit economics and GPU gross margin · Zoe Li</title>
+  <meta name="description" content="What an AI product really earns per customer, after the GPUs. Hosted token cost, cache, model mix, and a rate card that is cited before it enters the model.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23be123c'/><path d='M18 42V28M32 42V18M46 42V32' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
+  <style>
+:root {
+  --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
+  --accent: #be123c; --accent-soft: #fff1f2; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(20px, calc((100% - 1080px) / 2)); background: rgba(255,255,255,.82);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; }
+.mark svg.i { width: 16px; height: 16px; }
+.top nav { display: flex; gap: 4px; align-items: center; }
+.top nav a { text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 10px; border-radius: 8px; }
+.top nav a:hover { color: var(--ink); background: var(--bg-soft); }
+.top nav a.gh { border: 1px solid var(--line); color: var(--ink); }
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+.hero { text-align: center; padding: 72px 0 40px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); padding: 5px 12px; border-radius: 999px; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.hero h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; font-weight: 500; letter-spacing: -.01em; margin: 0 auto 14px; max-width: 760px; }
+.hero .why { color: var(--muted); max-width: 680px; margin: 0 auto 26px; }
+.cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--sans); padding: 11px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.btn:hover { box-shadow: 0 6px 16px -10px rgba(0,0,0,.35); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.byline { margin-top: 18px; font-size: 13px; color: var(--faint); }
+.byline a { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 24px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; }
+.stat .k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.stat .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.good .v { color: var(--good); } .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--bad); }
+.sec { padding: 56px 0 8px; }
+.sec-tag { display: inline-block; font: 600 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; margin-bottom: 14px; }
+.sec h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.sec > p.sub { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+.card { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card h3 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #f3f3f3; gap: 2px; flex-wrap: wrap; }
+.seg button { font: 500 13px/1 var(--sans); border: 0; background: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: right; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.t td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #f4f4f4; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t input { width: 88px; font: inherit; text-align: right; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; background: transparent; }
+table.t input:hover { border-color: var(--line); } table.t input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.good { color: var(--good); background: #f0fdf4; } .pill.warn { color: var(--warn); background: #fffbeb; } .pill.bad { color: var(--bad); background: #fef2f2; }
+.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre-wrap; color: #333; }
+.formula b { color: var(--accent); font-weight: 600; }
+.note { font-size: 13px; color: var(--faint); margin-top: 10px; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { font: 11px var(--sans); fill: #888; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.limits { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.limits li { display: flex; gap: 12px; padding: 14px 16px; border: 1px dashed #e2e2e2; border-radius: 12px; font-size: 14px; color: #444; }
+.limits li svg.i { color: var(--warn); margin-top: 2px; }
+footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px 48px; text-align: center; font-size: 13px; color: var(--faint); }
+.family { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.family a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.family a[aria-current] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stack { display: grid; gap: 16px; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #b45309; }
+.copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; width: 100%; }
+.nl textarea:focus, .srcbox:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
+.proposal h4 { margin: 0 0 8px; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #f3d0d6; font-size: 13.5px; }
+.pitem:first-of-type { border-top: 0; }
+.pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.pitem .lab { font-weight: 600; }
+.pitem .q { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.unmap { margin-top: 8px; font-size: 12.5px; color: #991b1b; background: #fef2f2; border-radius: 8px; padding: 8px 10px; }
+.pactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pactions .btn { padding: 8px 12px; font-size: 13px; }
+.achip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 999px; padding: 4px 6px 4px 10px; margin: 0 6px 6px 0; }
+.achip button { border: 0; background: none; color: inherit; cursor: pointer; }
+.empty { font-size: 13px; color: var(--faint); }
+details.ai { margin-top: 14px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
+details.ai summary { cursor: pointer; font-size: 13.5px; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.ai summary::-webkit-details-marker { display: none; }
+.ai-toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 8px 0; }
+.ai-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-row input { flex: 1; min-width: 200px; font: 13px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.ai-row .btn { padding: 8px 12px; font-size: 13px; }
+details.ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.audit pre { font: 12px/1.55 var(--mono); background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; overflow: auto; max-height: 220px; margin: 6px 0 0; white-space: pre-wrap; }
+.audit .vr { font-size: 12.5px; margin: 4px 0 0; }
+.audit .vr.ok { color: var(--good); } .audit .vr.bad { color: var(--bad); }
+.levers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 8px; }
+.lever { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--muted); align-items: center; }
+.lever output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lever input[type=range] { grid-column: 1 / -1; width: 100%; height: 18px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #e7e7e7 var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #e7e7e7; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+.wf-tie { font-size: 12.5px; margin-top: 8px; color: var(--good); }
+.wf-tie.bad { color: var(--bad); }
+.tbl-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.tbl-tools .io { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tbl-tools .btn, .io .btn { padding: 8px 12px; font-size: 13px; }
+.notes { font-size: 14.5px; line-height: 1.7; color: #222; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.notes h4 { margin: 0 0 6px; font-size: 15px; }
+.notes p { margin: 0 0 10px; }
+.cite { border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; color: inherit; padding: 0 1px; cursor: pointer; border-bottom: 1.5px dotted var(--accent); font-weight: 600; }
+.cite.bad { border-bottom-color: var(--bad); color: var(--bad); background: #fef2f2; }
+.cite sup { font-size: 9.5px; color: var(--accent); margin-left: 1px; font-weight: 600; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.check.ok { background: #f0fdf4; color: #166534; } .check.bad { background: #fef2f2; color: #991b1b; }
+.citebox { margin-top: 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--bg-soft); border-radius: 0 8px 8px 0; }
+.notes-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.flow div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); }
+.flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+.flow .n { font: 600 11px var(--mono); color: var(--accent); }
+.src { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 280px; overflow: auto; }
+.src mark { background: #ffe4e6; color: #9f1239; border-radius: 3px; padding: 0 2px; }
+.copilot > *, .notes-grid > *, .grid2 > *, .grid3 > * { min-width: 0; }
+@media (max-width: 960px) { .copilot, .notes-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid2, .grid3, .limits, .flow { grid-template-columns: 1fr; }
+  .top nav a:not(.gh) { display: none; }
+  .levers { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div hidden aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="arrow-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Z"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/><circle cx="12" cy="18" r="1.3"/></symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 14.5h5M9.5 12v5M14.5 12v5"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+</svg>
+  </div>
+
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#bolt"/></svg></span>Inference Margin</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">FP&amp;A · AI unit economics · Gross margin</span>
+      <h1>What an AI product <em>really earns</em>, after the GPUs.</h1>
+      <p class="lede">Seats, tokens, cache, and model mix go in. Gross margin by plan and cohort comes out, with every figure traced to the model.</p>
+      <p class="why">A rate card can be pasted and cited. A scenario can be typed in plain English. The language layer may map a request or a quote. It never computes a margin and never writes a number the engine did not produce.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Open the margin model</a>
+        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
+        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">Source</a> · Sample: a synthetic December for a fictional AI writing product</p>
+    </section>
+
+    <div class="synth"><svg class="i"><use href="#alert"/></svg><span><b>Synthetic example data.</b> "Quill AI" is a fictional AI writing product built for this demo. Plans, tokens, GPU rates and the Northwind rate card are made up. Nothing here comes from any employer, client or real company.</span></div>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Change a driver. Watch the margin move.</h2>
+      <p class="sub">Edit the December usage table, accept a cited rate card, or ask for a scenario. Review the proposed changes before they touch the model.</p>
+
+      <div class="copilot">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#sparkle"/></svg></span>Scenario Copilot <span class="right" id="parser-mode">offline parser · no key needed</span></h3>
+          <div class="chips" id="chips"></div>
+          <div class="nl">
+            <textarea id="nl" placeholder="e.g. Route 40% of Pro traffic to the small model and raise Team price by $5" aria-label="Describe a margin scenario"></textarea>
+            <button class="btn primary" id="parse" type="button"><svg class="i"><use href="#arrow"/></svg>Read scenario</button>
+          </div>
+          <p class="hint">Understands routing Pro traffic to the small model, Team or Pro price, cache points, hosted token rates, reserved GPUs, utilization, and self-hosted COGS. Anything else is shown as "couldn't map".</p>
+          <div id="proposal"></div>
+          <div style="margin-top:14px">
+            <div class="empty" id="active-lbl" style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Active scenario</div>
+            <div id="active"></div>
+          </div>
+          <details class="ai">
+            <summary><svg class="i"><use href="#key"/></svg>Optional: let Claude read free-form phrasing (bring your own key)</summary>
+            <label class="ai-toggle"><input type="checkbox" id="ai-on"> Turn on AI parsing and extraction</label>
+            <div class="ai-row">
+              <input id="api-key" type="password" placeholder="Your Anthropic API key (sk-ant-…)" autocomplete="off" disabled>
+              <button class="btn" id="ai-extract" type="button" disabled>Extract pasted card with Claude</button>
+              <button class="btn" id="ai-narr" type="button" disabled>Rewrite margin note with Claude</button>
+            </div>
+            <p>Off by default. The key stays in this tab and goes only to api.anthropic.com, and only when you click a button. Claude may return JSON shocks or quoted rates, never a margin. Every quote must appear in your text. If a check fails, the page keeps the deterministic version.</p>
+            <details class="audit" id="audit-wrap" hidden>
+              <summary style="font-size:12.5px;color:var(--muted);cursor:pointer">How the AI was checked</summary>
+              <div id="audit"></div>
+            </details>
+          </details>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#layers"/></svg></span>Margin bridge <span class="right">base → scenario</span></h3>
+            <div class="seg" id="basis" style="margin:8px 0">
+              <button type="button" data-v="hosted" aria-pressed="true">Hosted API</button>
+              <button type="button" data-v="self" aria-pressed="false">Self-hosted GPUs</button>
+            </div>
+            <svg class="chart" id="wf" viewBox="0 0 640 250" role="img" aria-label="Gross profit bridge"></svg>
+            <div class="legend"><span><i style="background:#fecdd3"></i>Base</span><span><i style="background:#16a34a"></i>Favorable</span><span><i style="background:#e11d48"></i>Unfavorable</span><span><i style="background:#be123c"></i>Scenario</span></div>
+            <div class="wf-tie" id="wf-tie"></div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#scale"/></svg></span>Levers <span class="right">applied live</span></h3>
+            <div class="levers" id="levers"></div>
+            <p class="note" id="cap-note">Reserved share and utilization change the self-hosted comparison. They enter the bridge when COGS basis is self-hosted.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#list"/></svg></span>December usage by plan <span class="right">edit a cell, then tab out</span></h3>
+        <div class="scroll-x"><table class="t" id="plans"></table></div>
+        <p class="note">Tokens are millions. Cache is the share of input tokens served from cache. Model mix is fixed per plan except the Pro routing lever. Enterprise revenue is the platform fee plus the greater of committed usage and metered usage. Breakage is unused commitment.</p>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#chart"/></svg></span>Gross margin by plan <span class="right">2026, hosted</span></h3>
+          <svg class="chart" id="hist" viewBox="0 0 640 260" role="img" aria-label="Gross margin by plan over 2026"></svg>
+          <div class="legend" id="hist-leg"></div>
+          <p class="note">May–July is a free-tier spike. August shifts traffic toward the reasoning model. November adds prompt caching.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Cost stack, this scenario</h3>
+          <svg class="chart" id="stack" viewBox="0 0 640 260" role="img" aria-label="Cost stack by plan"></svg>
+          <div class="legend"><span><i style="background:#be123c"></i>Inference</span><span><i style="background:#fda4af"></i>Other COGS</span><span><i style="background:#16a34a"></i>Gross profit</span></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#user"/></svg></span>Pro cohorts</h3>
+          <div class="scroll-x"><table class="t" id="cohorts"></table></div>
+          <p class="note">Later cohorts use more tokens per seat. Revenue and cost follow seats and token share. The heaviest 5% of Pro users are a fixed synthetic distribution, not customer records.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#chart"/></svg></span>Heavy-user concentration</h3>
+          <svg class="chart" id="lorenz" viewBox="0 0 640 240" role="img" aria-label="Pro inference cost concentration"></svg>
+          <p class="note" id="heavy-note"></p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#bolt"/></svg></span>Reserved vs on-demand <span class="right">self-hosted comparison</span></h3>
+        <svg class="chart" id="curve" viewBox="0 0 640 240" role="img" aria-label="GPU cost versus utilization"></svg>
+        <div class="legend"><span><i style="background:#94a3b8"></i>All on-demand</span><span><i style="background:#be123c"></i>80% reserved</span></div>
+        <p class="note" id="gpu-note"></p>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#book"/></svg></span>Paste a price sheet <span class="right" id="sheet-mode">precomputed · no key needed</span></h3>
+          <div class="seg" id="sheets" style="margin:8px 0"></div>
+          <div class="src" id="src"></div>
+          <label class="hint" for="paste">Or paste a card in the same shape: a Model line, then Input, Output, and Cached input at $X per million tokens.</label>
+          <textarea class="srcbox" id="paste" rows="4" placeholder="Paste a rate card"></textarea>
+          <div class="pactions">
+            <button class="btn" id="extract" type="button">Extract pasted card</button>
+            <button class="btn primary" id="accept" type="button">Accept cited rates</button>
+            <button class="btn" id="reject-rates" type="button">Reject</button>
+          </div>
+          <p class="note">Nothing enters the model until you accept. Each number must appear in its quote, and each quote must appear in the source.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Extracted rates <span class="right" id="rate-check"></span></h3>
+          <div class="scroll-x"><table class="t" id="rates"></table></div>
+          <div class="check" id="extract-check"></div>
+        </div>
+      </div>
+
+      <div class="notes-grid" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#pen"/></svg></span>Margin note <span class="seg" id="narr-view" style="margin-left:auto"><button type="button" data-v="draft" aria-pressed="true">Draft</button><button type="button" data-v="ai" aria-pressed="false" disabled>AI rewrite</button></span></h3>
+          <div class="notes" id="notes"></div>
+          <div class="check" id="numcheck"></div>
+          <div class="citebox" id="citebox">Click a dotted number to see the model value behind it.</div>
+          <div class="io" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" id="csv" type="button"><svg class="i"><use href="#download"/></svg>Export CSV</button>
+            <button class="btn" id="xls" type="button"><svg class="i"><use href="#download"/></svg>Export Excel</button>
+            <button class="btn" id="reset" type="button"><svg class="i"><use href="#refresh"/></svg>Reset</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Citation ledger <span class="right" id="ledger-n"></span></h3>
+          <p style="margin-bottom:8px">Every figure in the note, and whether it reconciles.</p>
+          <div class="scroll-x"><table class="t" id="ledger"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Four steps, and a person approves the second.</h2>
+      <p class="sub">The copilot proposes. The model computes. The check confirms.</p>
+      <div class="flow">
+        <div><span class="n">1</span><b>Cite</b>A rate card is extracted with a quote for every number. You accept or reject it.</div>
+        <div><span class="n">2</span><b>Review</b>A plain-English scenario becomes driver changes. You choose what to apply.</div>
+        <div><span class="n">3</span><b>Recompute</b>Revenue, hosted or self-hosted cost, and gross margin are rebuilt from the formulas.</div>
+        <div><span class="n">4</span><b>Explain &amp; check</b>The bridge walks base to scenario. Every number in the note is traced.</div>
+      </div>
+      <div class="grid3" style="margin-top:16px">
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Cache is not free usage</h3><p>A cache hit cuts the input cost. It does not cut what the customer is billed. Retries are billed as fresh tokens and raise cost.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#bolt"/></svg></span>Utilization is the idle bill</h3><p>GPU hours paid equal tokens divided by throughput, then divided by utilization. A quiet fleet still costs money.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#user"/></svg></span>The tail sets the plan</h3><p>A flat price per seat hides the cohort that arrived last and the heaviest users. Both show up in the tables above.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">All figures are computed in the browser by the script on this page. Optional AI never returns a margin.</p>
+      <div class="grid2">
+        <div class="card"><h3>Revenue</h3>
+<div class="formula"><b>Pro or Team</b>     = seats × price + overage
+<b>Overage</b>         = max(0, tokens − seats × included) × rate
+<b>Enterprise</b>      = platform fee + max(commit, metered usage)
+<b>Breakage</b>        = max(0, commit − metered usage)
+<b>API</b>             = input M × sell-in + output M × sell-out</div></div>
+        <div class="card"><h3>Hosted inference</h3>
+<div class="formula"><b>Cost</b> = Σ model share × (
+  fresh input × (1 + retry) × input rate
+  + cached input × (1 + retry) × cached rate
+  + output × (1 + retry) × output rate) / 1e6
+<b>Fresh input</b> = input × (1 − cache hit)</div></div>
+        <div class="card"><h3>Self-hosted GPUs</h3>
+<div class="formula"><b>Served tokens</b> = (input × (1 − cache) + output) × (1 + retry)
+<b>Hours paid</b>    = served ÷ (tokens/sec × 3,600 × utilization)
+<b>GPU cost</b>      = reserved hours × reserved rate
+                 + on-demand hours × on-demand rate
+<b>Other COGS</b>    = support + 2.9% payment fees + ops per 1k requests</div></div>
+        <div class="card"><h3>Checks</h3>
+<div class="formula"><b>Gross margin</b> = (revenue − COGS) / revenue
+<b>Bridge</b>        base + price + mix + cache + rate + capacity = scenario
+                 residual shown, and it is zero when the walk is complete
+<b>Quotes</b>        number appears in the quote; quote appears in the source
+<b>Numbers</b>       every figure in the note must sit in a citation
+<b>Fail</b>          flagged, never silently fixed</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">It is a unit-economics model for a demo, not a substitute for the billing system.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Synthetic data.</b> Quill AI and Northwind Inference are fictional. Token volumes are scaled to show a margin story, not measured traffic.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>One average utilization.</b> The GPU model uses a single throughput and a single utilization. It does not schedule a cluster or price spot capacity.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>The heavy-user curve is assumed.</b> The top 5% share comes from a fixed synthetic distribution applied to Pro inference cost. There are no individual user records.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>The number check checks numbers.</b> It proves each figure matches the model. It cannot tell whether a price or a cache rate is realistic.</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="family">
+      <a href="https://ziyuli23.github.io/evm-dashboard/"><svg class="i"><use href="#gauge"/></svg>Earned Value</a>
+      <a href="https://ziyuli23.github.io/schedule-risk/"><svg class="i"><use href="#dice"/></svg>Schedule Risk</a>
+      <a href="https://ziyuli23.github.io/variance-notes/"><svg class="i"><use href="#pen"/></svg>Variance Notes</a>
+      <a href="https://ziyuli23.github.io/kitchen-table-finance/"><svg class="i"><use href="#home"/></svg>Kitchen-Table Finance</a>
+      <a href="https://ziyuli23.github.io/hydrogen-lcoh/"><svg class="i"><use href="#drop"/></svg>Cost of Hydrogen</a>
+      <a href="/forecast-copilot/"><svg class="i"><use href="#chart"/></svg>Forecast Copilot</a>
+      <a href="/inference-margin/" aria-current="page"><svg class="i"><use href="#bolt"/></svg>Inference Margin</a>
+      <a href="/accrual-detective/"><svg class="i"><use href="#check"/></svg>Accrual Detective</a>
+      <a href="/headcount-aop/"><svg class="i"><use href="#user"/></svg>Headcount &amp; AOP</a>
+    </div>
+    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+
+  <script>
+/* Inference Margin engine. Pure, deterministic, no DOM. */
+const IM = (() => {
+  const MODELS = ['small', 'large', 'reasoning'];
+  const MODEL_LABEL = { small: 'Small', large: 'Large', reasoning: 'Reasoning' };
+
+  const RATES0 = {
+    small: { in: 0.25, out: 1.00, cached: 0.03 },
+    large: { in: 2.50, out: 10.00, cached: 0.25 },
+    reasoning: { in: 5.00, out: 25.00, cached: 0.50 },
+  };
+
+  const GPU0 = { tps: 240, onDemand: 3.20, reservedRate: 1.90, util: 0.64, reservedShare: 0.50 };
+
+  function plans0() {
+    return [
+      { id: 'free', name: 'Free', seats: 12500, price: 0, included: 0, overage: 0,
+        inputTok: 420e6 * 18, outputTok: 180e6 * 18, requests: 2_100_000,
+        mix: { small: 0.55, large: 0.35, reasoning: 0.10 }, cache: 0.22, retry: 0.04,
+        platform: 0, commit: 0, sellIn: 0, sellOut: 0 },
+      { id: 'pro', name: 'Pro', seats: 6400, price: 20, included: 200_000, overage: 8,
+        inputTok: 860e6 * 8, outputTok: 360e6 * 8, requests: 960_000,
+        mix: { small: 0.25, large: 0.55, reasoning: 0.20 }, cache: 0.30, retry: 0.03,
+        platform: 0, commit: 0, sellIn: 0, sellOut: 0 },
+      { id: 'team', name: 'Team', seats: 2100, price: 40, included: 500_000, overage: 6,
+        inputTok: 720e6 * 8, outputTok: 310e6 * 8, requests: 420_000,
+        mix: { small: 0.30, large: 0.50, reasoning: 0.20 }, cache: 0.36, retry: 0.025,
+        platform: 0, commit: 0, sellIn: 0, sellOut: 0 },
+      { id: 'ent', name: 'Enterprise', seats: 860, price: 0, included: 0, overage: 0,
+        inputTok: 640e6 * 6, outputTok: 280e6 * 6, requests: 180_000,
+        mix: { small: 0.22, large: 0.48, reasoning: 0.30 }, cache: 0.42, retry: 0.02,
+        platform: 72000, commit: 185000, sellIn: 3.0, sellOut: 15.0 },
+      { id: 'api', name: 'API', seats: 140, price: 0, included: 0, overage: 0,
+        inputTok: 1100e6 * 8, outputTok: 420e6 * 8, requests: 1_500_000,
+        mix: { small: 0.62, large: 0.30, reasoning: 0.08 }, cache: 0.24, retry: 0.05,
+        platform: 0, commit: 0, sellIn: 2.50, sellOut: 10.00 },
+    ];
+  }
+
+  const COHORTS = [
+    { id: 'q1', name: '2026 Q1', seats: 1800, intensity: 0.72 },
+    { id: 'q2', name: '2026 Q2', seats: 1500, intensity: 0.95 },
+    { id: 'q3', name: '2026 Q3', seats: 1700, intensity: 1.20 },
+    { id: 'q4', name: '2026 Q4', seats: 1400, intensity: 1.55 },
+  ];
+
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  function mixOk(mix) {
+    const t = MODELS.reduce((s, m) => s + (+mix[m] || 0), 0);
+    return Math.abs(t - 1) < 0.02 ? null : t;
+  }
+
+  function hostedInference(plan, rates) {
+    let cost = 0;
+    const byModel = {};
+    const cache = clamp(+plan.cache || 0, 0, 0.95);
+    const mult = 1 + clamp(+plan.retry || 0, 0, 0.5);
+    for (const m of MODELS) {
+      const share = clamp(+plan.mix[m] || 0, 0, 1);
+      const inT = plan.inputTok * share;
+      const outT = plan.outputTok * share;
+      const cachedT = inT * cache;
+      const fresh = inT - cachedT;
+      const r = rates[m];
+      const c = (fresh * mult * r.in + cachedT * mult * r.cached + outT * mult * r.out) / 1e6;
+      byModel[m] = c;
+      cost += c;
+    }
+    return { cost, byModel, cache, mult };
+  }
+
+  function servedTokens(plan) {
+    const cache = clamp(+plan.cache || 0, 0, 0.95);
+    const mult = 1 + clamp(+plan.retry || 0, 0, 0.5);
+    return (plan.inputTok * (1 - cache) + plan.outputTok) * mult;
+  }
+
+  function gpuCost(tokens, gpu) {
+    const util = clamp(+gpu.util || 0.5, 0.05, 0.98);
+    const share = clamp(+gpu.reservedShare || 0, 0, 1);
+    const theoretical = tokens / (gpu.tps * 3600);
+    const paid = theoretical / util;
+    const reservedH = paid * share;
+    const onDemandH = paid * (1 - share);
+    const cost = reservedH * gpu.reservedRate + onDemandH * gpu.onDemand;
+    return { cost, theoretical, paid, reservedH, onDemandH, idle: paid - theoretical, util, share };
+  }
+
+  function planRevenue(plan) {
+    if (plan.id === 'free') return { sub: 0, usage: 0, breakage: 0, total: 0 };
+    if (plan.id === 'pro' || plan.id === 'team') {
+      const sub = plan.seats * plan.price;
+      const tokens = plan.inputTok + plan.outputTok;
+      const overTok = Math.max(0, tokens - plan.seats * plan.included);
+      const usage = overTok / 1e6 * plan.overage;
+      return { sub, usage, breakage: 0, total: sub + usage };
+    }
+    const billed = plan.inputTok / 1e6 * plan.sellIn + plan.outputTok / 1e6 * plan.sellOut;
+    if (plan.id === 'ent') {
+      const usage = Math.max(billed, plan.commit);
+      return { sub: plan.platform, usage, breakage: Math.max(0, plan.commit - billed), total: plan.platform + usage };
+    }
+    return { sub: 0, usage: billed, breakage: 0, total: billed };
+  }
+
+  function compute(plans, rates, gpu, basis) {
+    const rows = plans.map(plan => {
+      const rev = planRevenue(plan);
+      const hosted = hostedInference(plan, rates);
+      const served = servedTokens(plan);
+      const gpuRow = gpuCost(served, gpu);
+      const inference = basis === 'self' ? gpuRow.cost : hosted.cost;
+      const paidLike = plan.id === 'free' ? 0 : plan.seats;
+      const support = (plan.id === 'api' ? plan.seats * 40 : paidLike * 2.40);
+      const fees = rev.total * 0.029;
+      const ops = plan.requests / 1000 * 0.07;
+      const other = support + fees + ops;
+      const cogs = inference + other;
+      const gp = rev.total - cogs;
+      const gm = rev.total > 0 ? gp / rev.total : null;
+      const tokens = plan.inputTok + plan.outputTok;
+      return {
+        id: plan.id, name: plan.name, seats: plan.seats, price: plan.price,
+        rev, hosted: hosted.cost, byModel: hosted.byModel, served, gpu: gpuRow,
+        inference, support, fees, ops, other, cogs, gp, gm,
+        tokens, requests: plan.requests,
+        perUser: plan.seats ? gp / plan.seats : 0,
+        costPer1k: plan.requests ? cogs / (plan.requests / 1000) : 0,
+        infPerTok: tokens ? hosted.cost / tokens : 0,
+      };
+    });
+    const revenue = sum(rows.map(r => r.rev.total));
+    const cogs = sum(rows.map(r => r.cogs));
+    const inference = sum(rows.map(r => r.inference));
+    const gp = revenue - cogs;
+    const gm = revenue > 0 ? gp / revenue : null;
+    const paid = rows.filter(r => r.id !== 'free');
+    const paidGp = sum(paid.map(r => r.gp));
+    const free = rows.find(r => r.id === 'free');
+    const freeDrag = paidGp > 0 ? free.cogs / paidGp : null;
+    const pro = rows.find(r => r.id === 'pro');
+    const cohorts = cohortMargin(pro);
+    const heavy = heavyShare();
+    const be = breakEven(pro);
+    return { rows, revenue, cogs, inference, gp, gm, paidGp, freeDrag, freeCost: free.cogs, cohorts, heavy, be, basis: basis || 'hosted' };
+  }
+
+  function cohortMargin(pro) {
+    const baseSeats = sum(COHORTS.map(c => c.seats));
+    const scale = pro.seats / baseSeats;
+    const weights = COHORTS.map(c => c.seats * scale * c.intensity);
+    const wSum = sum(weights);
+    return COHORTS.map((c, i) => {
+      const seats = c.seats * scale;
+      const share = weights[i] / wSum;
+      const sub = pro.seats ? seats / pro.seats * pro.rev.sub : 0;
+      const usage = share * pro.rev.usage;
+      const revenue = sub + usage;
+      const inference = share * pro.inference;
+      const other = pro.seats ? seats / pro.seats * pro.other : 0;
+      const cogs = inference + other;
+      const gp = revenue - cogs;
+      return { id: c.id, name: c.name, seats, intensity: c.intensity, revenue, cogs, gp, gm: revenue ? gp / revenue : null, tokenShare: share };
+    });
+  }
+
+  function heavyShare() {
+    const bins = 20;
+    const w = [];
+    for (let i = 1; i <= bins; i++) w.push(Math.pow(i, 8));
+    const t = sum(w);
+    let cu = 0, cc = 0;
+    const pts = [[0, 0]];
+    w.forEach(x => { cu += 1 / bins; cc += x / t; pts.push([cu, cc]); });
+    return { pts, top5: w[w.length - 1] / t, bins };
+  }
+
+  function breakEven(pro) {
+    const tokensPerSeat = pro.seats ? pro.tokens / pro.seats : 0;
+    const otherPerSeat = pro.seats ? pro.other / pro.seats : 0;
+    const infPerTok = pro.tokens ? pro.inference / pro.tokens : 0;
+    const room = pro.price - otherPerSeat;
+    const be = infPerTok > 0 && room > 0 ? room / infPerTok : null;
+    return { tokensPerSeat, otherPerSeat, infPerTok, be };
+  }
+
+  function history(plans, rates, gpu) {
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return MONTHS.map((label, i) => {
+      const ps = clone(plans);
+      if (i < 10) ps.forEach(p => { p.cache = clamp(p.cache - 0.08, 0, 0.95); });
+      if (i >= 4 && i <= 6) {
+        const f = ps.find(p => p.id === 'free');
+        f.seats *= 2.3; f.inputTok *= 2.3; f.outputTok *= 2.3; f.requests *= 2.3;
+      }
+      if (i < 7) ps.forEach(p => {
+        const take = Math.min(0.12, p.mix.reasoning);
+        p.mix = { small: p.mix.small + take, large: p.mix.large, reasoning: p.mix.reasoning - take };
+      });
+      const hosted = compute(ps, rates, gpu, 'hosted');
+      return { label, i, gm: hosted.gm, gp: hosted.gp, revenue: hosted.revenue, byPlan: Object.fromEntries(hosted.rows.map(r => [r.id, r.gm])) };
+    });
+  }
+
+  function applyScenario(plans, rates, gpu, scen) {
+    const ps = clone(plans);
+    const rt = clone(rates);
+    const g = clone(gpu);
+    if (scen.proPrice != null) ps.find(p => p.id === 'pro').price = scen.proPrice;
+    if (scen.teamPriceAdd) ps.find(p => p.id === 'team').price = clamp(ps.find(p => p.id === 'team').price + scen.teamPriceAdd, 0, 200);
+    if (scen.proSmall != null) {
+      const pro = ps.find(p => p.id === 'pro');
+      const small = clamp(scen.proSmall, 0, 0.9);
+      const oldRest = pro.mix.large + pro.mix.reasoning;
+      const rest = 1 - small;
+      pro.mix = oldRest > 0
+        ? { small, large: pro.mix.large / oldRest * rest, reasoning: pro.mix.reasoning / oldRest * rest }
+        : { small, large: rest / 2, reasoning: rest / 2 };
+    }
+    if (scen.cacheAdd) ps.forEach(p => { p.cache = clamp(p.cache + scen.cacheAdd, 0, 0.95); });
+    if (scen.ratePct) MODELS.forEach(m => { rt[m].in *= 1 + scen.ratePct; rt[m].out *= 1 + scen.ratePct; rt[m].cached *= 1 + scen.ratePct; });
+    if (scen.util != null) g.util = clamp(scen.util, 0.3, 0.95);
+    if (scen.reserved != null) g.reservedShare = clamp(scen.reserved, 0, 1);
+    return { plans: ps, rates: rt, gpu: g, basis: scen.basis || 'hosted' };
+  }
+
+  const emptyScen = () => ({ proPrice: null, teamPriceAdd: 0, proSmall: null, cacheAdd: 0, ratePct: 0, util: null, reserved: null, basis: 'hosted' });
+
+  function bridge(basePack, scenPack) {
+    const order = [
+      { id: 'price', label: 'Price', pick: s => ({ proPrice: s.proPrice, teamPriceAdd: s.teamPriceAdd }) },
+      { id: 'mix', label: 'Model mix', pick: s => ({ proSmall: s.proSmall }) },
+      { id: 'cache', label: 'Caching', pick: s => ({ cacheAdd: s.cacheAdd }) },
+      { id: 'rate', label: 'Token rate', pick: s => ({ ratePct: s.ratePct }) },
+      { id: 'capacity', label: 'GPU capacity', pick: s => ({ util: s.util, reserved: s.reserved, basis: s.basis }) },
+    ];
+    const start = compute(basePack.plans, basePack.rates, basePack.gpu, basePack.basis).gp;
+    let state = emptyScen();
+    state.basis = basePack.basis;
+    let prev = start;
+    const steps = [];
+    for (const step of order) {
+      Object.assign(state, step.pick(scenPack.scen));
+      if (step.id === 'capacity') state.basis = scenPack.scen.basis || basePack.basis;
+      const applied = applyScenario(basePack.plans, basePack.rates, basePack.gpu, state);
+      const stepBasis = step.id === 'capacity' ? (scenPack.scen.basis || basePack.basis) : basePack.basis;
+      const gp = compute(applied.plans, applied.rates, applied.gpu, stepBasis).gp;
+      steps.push({ id: step.id, label: step.label, impact: gp - prev });
+      prev = gp;
+    }
+    const end = compute(scenPack.plans, scenPack.rates, scenPack.gpu, scenPack.basis).gp;
+    return { start, end, steps, residual: end - prev };
+  }
+
+  function norm(s) {
+    return String(s || '').toLowerCase().replace(/[−–—]/g, '-').replace(/['’]/g, "'").replace(/\s+/g, ' ').trim();
+  }
+
+  function quoteOk(prompt, quote) {
+    if (quote == null || !String(quote).trim()) return false;
+    return norm(prompt).includes(norm(quote));
+  }
+
+  const RANGES = {
+    pro_small_share: [0, 0.9],
+    team_price_add: [-20, 40],
+    pro_price: [0, 200],
+    cache_add_pts: [0, 40],
+    token_rate_pct: [-80, 80],
+    reserved_pct: [0, 100],
+    utilization_pct: [30, 95],
+  };
+
+  function shockFrom(kind, value, quote) {
+    const s = { kind, value, quote, include: true };
+    if (kind === 'basis') { s.value = value === 'self' ? 'self' : 'hosted'; s.ok = true; return s; }
+    const [lo, hi] = RANGES[kind] || [-Infinity, Infinity];
+    if (typeof value !== 'number' || !isFinite(value)) { s.ok = false; s.reason = 'value is not a number'; return s; }
+    if (value < lo || value > hi) { s.ok = false; s.reason = 'value ' + value + ' is outside ' + lo + '…' + hi; return s; }
+    s.ok = true;
+    return s;
+  }
+
+  function shocksToScen(shocks) {
+    const scen = emptyScen();
+    for (const s of shocks) {
+      if (!s.ok && s.ok !== undefined) continue;
+      if (s.include === false) continue;
+      if (s.kind === 'pro_small_share') scen.proSmall = s.value;
+      else if (s.kind === 'team_price_add') scen.teamPriceAdd = s.value;
+      else if (s.kind === 'pro_price') scen.proPrice = s.value;
+      else if (s.kind === 'cache_add_pts') scen.cacheAdd = s.value / 100;
+      else if (s.kind === 'token_rate_pct') scen.ratePct = s.value / 100;
+      else if (s.kind === 'reserved_pct') scen.reserved = s.value / 100;
+      else if (s.kind === 'utilization_pct') scen.util = s.value / 100;
+      else if (s.kind === 'basis') scen.basis = s.value === 'self' ? 'self' : 'hosted';
+    }
+    return scen;
+  }
+
+  function parse(text) {
+    const raw = String(text || '');
+    const n = norm(raw);
+    const shocks = [];
+    const taken = [];
+    const numFrom = s => { const m = String(s).match(/\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+    function take(re, kind, map) {
+      const m = re.exec(raw);
+      if (!m) return;
+      const quote = m[0];
+      const value = map ? map(m, numFrom) : numFrom(m[0]);
+      const s = shockFrom(kind, value, quote);
+      if (!quoteOk(raw, quote)) { s.ok = false; s.reason = 'quote is not in the prompt'; }
+      shocks.push(s);
+      taken.push(norm(quote));
+    }
+    take(/route\s+\d+(?:\.\d+)?\s*%\s+of\s+Pro\s+traffic\s+to\s+the\s+small\s+model/i, 'pro_small_share', (m, num) => num(m[0]) / 100);
+    take(/raise\s+Team\s+price\s+by\s+\$?\s*\d+(?:\.\d+)?/i, 'team_price_add', (m, num) => num(m[0]));
+    take(/set\s+Pro\s+price\s+to\s+\$?\s*\d+(?:\.\d+)?/i, 'pro_price', (m, num) => num(m[0]));
+    take(/(?:lift|improve|raise)\s+cache(?:\s+hit(?:\s+rate)?)?\s+by\s+\d+(?:\.\d+)?\s*(?:points|pts|pp|percentage points)/i, 'cache_add_pts', (m, num) => num(m[0]));
+    take(/cut\s+(?:hosted\s+)?token\s+rates?\s+\d+(?:\.\d+)?\s*%/i, 'token_rate_pct', (m, num) => -num(m[0]));
+    take(/reserved(?:\s+GPUs?)?\s+to\s+\d+(?:\.\d+)?\s*%/i, 'reserved_pct', (m, num) => num(m[0]));
+    take(/utilization\s+to\s+\d+(?:\.\d+)?\s*%/i, 'utilization_pct', (m, num) => num(m[0]));
+    take(/use\s+self-hosted\s+(?:GPUs?|cost)(?:\s+as\s+COGS)?/i, 'basis', () => 'self');
+    const parts = raw.split(/\s+and\s+|;|\.|\n/i).map(s => s.trim()).filter(Boolean);
+    const unmapped = [];
+    for (const part of parts) {
+      const pn = norm(part);
+      if (pn.length < 8) continue;
+      if (taken.some(t => t.includes(pn) || pn.includes(t))) continue;
+      if (/\d|price|cache|route|gpu|util|token|margin|cohort/.test(pn)) unmapped.push({ text: part, reason: "couldn't map this clause to a driver" });
+    }
+    return { shocks, unmapped };
+  }
+
+  function shockLabel(s) {
+    if (!s.ok && s.reason) return s.kind + ' rejected';
+    switch (s.kind) {
+      case 'pro_small_share': return 'Route ' + Math.round(s.value * 1000) / 10 + '% of Pro to the small model';
+      case 'team_price_add': return 'Team price ' + (s.value >= 0 ? '+' : '') + '$' + s.value;
+      case 'pro_price': return 'Pro price set to $' + s.value;
+      case 'cache_add_pts': return 'Cache hit +' + s.value + ' pts';
+      case 'token_rate_pct': return 'Hosted token rates ' + (s.value > 0 ? '+' : '') + s.value + '%';
+      case 'reserved_pct': return 'Reserved GPUs ' + s.value + '%';
+      case 'utilization_pct': return 'GPU utilization ' + s.value + '%';
+      case 'basis': return s.value === 'self' ? 'Use self-hosted cost as COGS' : 'Use hosted API cost as COGS';
+      default: return s.kind;
+    }
+  }
+
+  const SHEETS = {
+    northwind: {
+      id: 'northwind',
+      title: 'Northwind Inference rate card',
+      text:
+        'Northwind Inference — public rate card\n' +
+        'Effective 1 Nov 2026. Prices are USD per million tokens.\n\n' +
+        'Model Nimbus-S (small)\n' +
+        'Input: $0.25 per million tokens\n' +
+        'Output: $1.00 per million tokens\n' +
+        'Cached input: $0.03 per million tokens\n\n' +
+        'Model Nimbus-L (large)\n' +
+        'Input: $2.50 per million tokens\n' +
+        'Output: $10.00 per million tokens\n' +
+        'Cached input: $0.25 per million tokens\n\n' +
+        'Model Nimbus-R (reasoning)\n' +
+        'Input: $5.00 per million tokens\n' +
+        'Output: $25.00 per million tokens\n' +
+        'Cached input: $0.50 per million tokens\n\n' +
+        'Cached input applies only when a prompt prefix is served from cache. Retries are billed as fresh tokens.',
+      rows: [
+        { model: 'small', name: 'Nimbus-S', input_per_mtok: 0.25, output_per_mtok: 1.00, cached_input_per_mtok: 0.03,
+          quotes: { input: 'Input: $0.25 per million tokens', output: 'Output: $1.00 per million tokens', cached: 'Cached input: $0.03 per million tokens' } },
+        { model: 'large', name: 'Nimbus-L', input_per_mtok: 2.50, output_per_mtok: 10.00, cached_input_per_mtok: 0.25,
+          quotes: { input: 'Input: $2.50 per million tokens', output: 'Output: $10.00 per million tokens', cached: 'Cached input: $0.25 per million tokens' } },
+        { model: 'reasoning', name: 'Nimbus-R', input_per_mtok: 5.00, output_per_mtok: 25.00, cached_input_per_mtok: 0.50,
+          quotes: { input: 'Input: $5.00 per million tokens', output: 'Output: $25.00 per million tokens', cached: 'Cached input: $0.50 per million tokens' } },
+      ],
+    },
+    amendment: {
+      id: 'amendment',
+      title: 'Northwind amendment, 1 Dec 2026',
+      text:
+        'Northwind Inference — amendment to the public rate card\n' +
+        'Effective 1 Dec 2026. Supersedes the 1 Nov 2026 card for reasoning only. Prices are USD per million tokens.\n\n' +
+        'Model Nimbus-S (small)\n' +
+        'Input: $0.25 per million tokens\n' +
+        'Output: $1.00 per million tokens\n' +
+        'Cached input: $0.03 per million tokens\n\n' +
+        'Model Nimbus-L (large)\n' +
+        'Input: $2.50 per million tokens\n' +
+        'Output: $10.00 per million tokens\n' +
+        'Cached input: $0.25 per million tokens\n\n' +
+        'Model Nimbus-R (reasoning)\n' +
+        'Input: $8.00 per million tokens\n' +
+        'Output: $30.00 per million tokens\n' +
+        'Cached input: $0.80 per million tokens\n\n' +
+        'All other terms of the 1 Nov 2026 card stay in force.',
+      rows: [
+        { model: 'small', name: 'Nimbus-S', input_per_mtok: 0.25, output_per_mtok: 1.00, cached_input_per_mtok: 0.03,
+          quotes: { input: 'Input: $0.25 per million tokens', output: 'Output: $1.00 per million tokens', cached: 'Cached input: $0.03 per million tokens' } },
+        { model: 'large', name: 'Nimbus-L', input_per_mtok: 2.50, output_per_mtok: 10.00, cached_input_per_mtok: 0.25,
+          quotes: { input: 'Input: $2.50 per million tokens', output: 'Output: $10.00 per million tokens', cached: 'Cached input: $0.25 per million tokens' } },
+        { model: 'reasoning', name: 'Nimbus-R', input_per_mtok: 8.00, output_per_mtok: 30.00, cached_input_per_mtok: 0.80,
+          quotes: { input: 'Input: $8.00 per million tokens', output: 'Output: $30.00 per million tokens', cached: 'Cached input: $0.80 per million tokens' } },
+      ],
+    },
+  };
+
+  function numberInQuote(value, quote) {
+    const raw = String(quote);
+    const n = Number(value);
+    if (!isFinite(n)) return false;
+    const variants = [n.toFixed(2), String(n), n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')];
+    const body = raw.replace(/,/g, '');
+    return variants.some(v => v && body.includes(v));
+  }
+
+  function validateExtraction(text, rows) {
+    const out = [];
+    const seen = new Set();
+    (rows || []).forEach(row => {
+      const errs = [];
+      if (!MODELS.includes(row.model)) errs.push('model is not small, large, or reasoning');
+      if (seen.has(row.model)) errs.push('duplicate model');
+      seen.add(row.model);
+      for (const key of ['input', 'output', 'cached']) {
+        const field = key === 'input' ? 'input_per_mtok' : key === 'output' ? 'output_per_mtok' : 'cached_input_per_mtok';
+        const quote = row.quotes && row.quotes[key];
+        if (!quoteOk(text, quote)) errs.push(key + ' quote is not in the source');
+        else if (!numberInQuote(row[field], quote)) errs.push(key + ' number is not in its quote');
+        if (!(row[field] >= 0 && row[field] < 1000)) errs.push(key + ' rate is out of range');
+      }
+      out.push({ row, ok: errs.length === 0, errs });
+    });
+    return out;
+  }
+
+  function extractRates(text) {
+    const blocks = String(text || '').split(/\n(?=Model )/g);
+    const rows = [];
+    for (const block of blocks) {
+      const nameLine = block.match(/Model\s+([^\n]+)/);
+      if (!nameLine) continue;
+      const name = nameLine[1].trim();
+      const model = /small/i.test(name) ? 'small' : /large/i.test(name) ? 'large' : /reason/i.test(name) ? 'reasoning' : null;
+      if (!model) continue;
+      function grab(label) {
+        const re = new RegExp('^' + label + ':\\s*\\$(\\d+(?:\\.\\d+)?)\\s+per\\s+million\\s+tokens\\s*$', 'im');
+        const m = re.exec(block);
+        if (!m) return null;
+        return { value: parseFloat(m[1]), quote: m[0].trim() };
+      }
+      const input = grab('Input');
+      const output = grab('Output');
+      const cached = grab('Cached input');
+      if (!input || !output || !cached) continue;
+      rows.push({
+        model, name: name.replace(/\s*\(.*\)\s*$/, '').trim() || name,
+        input_per_mtok: input.value, output_per_mtok: output.value, cached_input_per_mtok: cached.value,
+        quotes: { input: input.quote, output: output.quote, cached: cached.quote },
+      });
+    }
+    return rows;
+  }
+
+  function ratesFromRows(rows) {
+    const rates = {};
+    rows.forEach(r => { rates[r.model] = { in: r.input_per_mtok, out: r.output_per_mtok, cached: r.cached_input_per_mtok }; });
+    return rates;
+  }
+
+  function extractFigures(text) {
+    const out = [];
+    const re = /([+\-−]?\$?)(\d[\d,]*(?:\.\d+)?)\s*(%|[KkMmBb](?![a-zA-Z]))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      let v = parseFloat(m[2].replace(/,/g, ''));
+      const unit = (m[3] || '').toUpperCase();
+      if (unit === 'K') v *= 1e3; else if (unit === 'M') v *= 1e6; else if (unit === 'B') v *= 1e9;
+      const isPct = unit === '%';
+      const hasDollar = m[1].includes('$');
+      if (!isPct && !hasDollar && !unit && /^(19|20)\d\d$/.test(m[2])) continue;
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      const pts = !isPct && /^\s*(pts|points|percentage)/.test(after);
+      out.push({ raw: m[0].trim() + (pts ? ' pts' : ''), value: isPct || pts ? v / 100 : v, kind: isPct ? 'pct' : pts ? 'pts' : 'money', index: m.index });
+    }
+    return out;
+  }
+
+  function figMatches(fig, f) {
+    const v = Math.abs(fig.value), a = Math.abs(f.value ?? NaN);
+    if (!isFinite(a) || f.value == null) return false;
+    if (f.kind === 'pct') return fig.kind === 'pct' && Math.abs(fig.value - f.value) <= 0.00051;
+    if (f.kind === 'pts') return (fig.kind === 'pts' || fig.kind === 'pct') && Math.abs(Math.abs(fig.value) - Math.abs(f.value)) <= 0.00051;
+    if (f.kind === 'count') return fig.kind === 'money' && Math.abs(v - a) < 0.001;
+    const tol = Math.max(0.51, a * 0.0005);
+    return fig.kind === 'money' && Math.abs(fig.value - f.value) <= tol;
+  }
+
+  function unsupportedFigures(text, facts) {
+    const figs = extractFigures(text);
+    return figs.filter(fig => !facts.some(f => figMatches(fig, f)));
+  }
+
+  function costCurve(tokens, gpu) {
+    const xs = [];
+    for (let u = 30; u <= 95; u += 5) {
+      const onDemand = gpuCost(tokens, { ...gpu, util: u / 100, reservedShare: 0 });
+      const mix = gpuCost(tokens, { ...gpu, util: u / 100, reservedShare: 0.8 });
+      xs.push({ util: u / 100, onDemand: onDemand.cost, reserved: mix.cost });
+    }
+    return xs;
+  }
+
+  return {
+    MODELS, MODEL_LABEL, RATES0, GPU0, COHORTS, SHEETS,
+    plans0, clone, clamp, mixOk, compute, history, applyScenario, emptyScen, bridge,
+    parse, shockLabel, shocksToScen, validateExtraction, extractRates, ratesFromRows,
+    extractFigures, figMatches, unsupportedFigures, quoteOk, numberInQuote, costCurve, servedTokens,
+  };
+})();
+
+
+  </script>
+  <script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = n => (n < 0 ? '−$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const pct1 = n => n == null ? 'n/a' : (n * 100).toFixed(1) + '%';
+  const ic = n => '<svg class="i"><use href="#' + n + '"/></svg>';
+
+  const state = {
+    plans: IM.plans0(),
+    rates: IM.clone(IM.RATES0),
+    gpu: IM.clone(IM.GPU0),
+    scen: IM.emptyScen(),
+    sheetId: 'northwind',
+    source: IM.SHEETS.northwind.text,
+    rows: IM.clone(IM.SHEETS.northwind.rows),
+    acceptedLabel: 'Northwind card, 1 Nov 2026',
+    proposal: null,
+    narrView: 'draft',
+    aiNarr: null,
+  };
+  const FACTS = {};
+  let lastCheck = null;
+
+  const PRESETS = [
+    'Route 40% of Pro traffic to the small model and raise Team price by $5',
+    'Lift cache hit rate by 10 points',
+    'Cut hosted token rates 15% from a new contract',
+    'Move reserved GPUs to 80% and utilization to 75%',
+  ];
+
+  function pack() {
+    const applied = IM.applyScenario(state.plans, state.rates, state.gpu, state.scen);
+    const basis = state.scen.basis || 'hosted';
+    return {
+      base: IM.compute(state.plans, state.rates, state.gpu, basis),
+      scen: IM.compute(applied.plans, applied.rates, applied.gpu, basis),
+      applied,
+      basis,
+      bridge: IM.bridge(
+        { plans: state.plans, rates: state.rates, gpu: state.gpu, basis, scen: IM.emptyScen() },
+        { ...applied, scen: { ...state.scen, basis } }
+      ),
+    };
+  }
+
+  function paintRange(el) {
+    const min = +el.min, max = +el.max, v = +el.value;
+    el.style.setProperty('--p', ((v - min) / (max - min) * 100) + '%');
+  }
+
+  const LEVERS = [
+    { id: 'lv-pro', label: 'Pro price change', min: -8, max: 10, step: 1, fmt: v => (v > 0 ? '+' : '') + '$' + v,
+      read: () => { const p = state.plans.find(x => x.id === 'pro'); return state.scen.proPrice == null ? 0 : state.scen.proPrice - p.price; },
+      write: v => { const p = state.plans.find(x => x.id === 'pro'); state.scen.proPrice = v === 0 ? null : p.price + v; } },
+    { id: 'lv-team', label: 'Team price change', min: -10, max: 15, step: 1, fmt: v => (v > 0 ? '+' : '') + '$' + v,
+      read: () => state.scen.teamPriceAdd || 0, write: v => { state.scen.teamPriceAdd = v; } },
+    { id: 'lv-small', label: 'Pro traffic on small model', min: 10, max: 80, step: 1, fmt: v => v + '%',
+      read: () => Math.round((state.scen.proSmall == null ? state.plans.find(x => x.id === 'pro').mix.small : state.scen.proSmall) * 100),
+      write: v => { const base = Math.round(state.plans.find(x => x.id === 'pro').mix.small * 100); state.scen.proSmall = v === base ? null : v / 100; } },
+    { id: 'lv-cache', label: 'Cache hit, all plans', min: 0, max: 20, step: 1, fmt: v => '+' + v + ' pts',
+      read: () => Math.round((state.scen.cacheAdd || 0) * 100), write: v => { state.scen.cacheAdd = v / 100; } },
+    { id: 'lv-rate', label: 'Hosted token rates', min: -40, max: 40, step: 1, fmt: v => (v > 0 ? '+' : '') + v + '%',
+      read: () => Math.round((state.scen.ratePct || 0) * 100), write: v => { state.scen.ratePct = v / 100; } },
+    { id: 'lv-res', label: 'Reserved GPU share', min: 0, max: 100, step: 5, fmt: v => v + '%',
+      read: () => Math.round((state.scen.reserved == null ? state.gpu.reservedShare : state.scen.reserved) * 100),
+      write: v => { state.scen.reserved = v / 100 === state.gpu.reservedShare ? null : v / 100; } },
+    { id: 'lv-util', label: 'GPU utilization', min: 30, max: 95, step: 1, fmt: v => v + '%',
+      read: () => Math.round((state.scen.util == null ? state.gpu.util : state.scen.util) * 100),
+      write: v => { state.scen.util = v / 100 === state.gpu.util ? null : v / 100; } },
+  ];
+
+  function buildLevers() {
+    $('levers').innerHTML = LEVERS.map(l => '<label class="lever">' + l.label + ' <output id="' + l.id + '-o"></output><input type="range" id="' + l.id + '" min="' + l.min + '" max="' + l.max + '" step="' + l.step + '"></label>').join('');
+    LEVERS.forEach(l => {
+      const el = $(l.id);
+      el.addEventListener('input', () => { l.write(+el.value); paintRange(el); render(); });
+    });
+  }
+  function syncLevers() {
+    LEVERS.forEach(l => {
+      const el = $(l.id);
+      el.value = l.read();
+      $(l.id + '-o').textContent = l.fmt(+el.value);
+      paintRange(el);
+    });
+  }
+
+  function activeShocks() {
+    const out = [];
+    const p = state.plans.find(x => x.id === 'pro');
+    if (state.scen.proPrice != null) out.push({ label: 'Pro price $' + state.scen.proPrice, clear: () => { state.scen.proPrice = null; } });
+    if (state.scen.teamPriceAdd) out.push({ label: 'Team price ' + (state.scen.teamPriceAdd > 0 ? '+' : '') + '$' + state.scen.teamPriceAdd, clear: () => { state.scen.teamPriceAdd = 0; } });
+    if (state.scen.proSmall != null) out.push({ label: 'Pro small model ' + Math.round(state.scen.proSmall * 100) + '%', clear: () => { state.scen.proSmall = null; } });
+    if (state.scen.cacheAdd) out.push({ label: 'Cache +' + Math.round(state.scen.cacheAdd * 100) + ' pts', clear: () => { state.scen.cacheAdd = 0; } });
+    if (state.scen.ratePct) out.push({ label: 'Token rates ' + Math.round(state.scen.ratePct * 100) + '%', clear: () => { state.scen.ratePct = 0; } });
+    if (state.scen.reserved != null) out.push({ label: 'Reserved ' + Math.round(state.scen.reserved * 100) + '%', clear: () => { state.scen.reserved = null; } });
+    if (state.scen.util != null) out.push({ label: 'Utilization ' + Math.round(state.scen.util * 100) + '%', clear: () => { state.scen.util = null; } });
+    if (state.scen.basis === 'self') out.push({ label: 'Self-hosted COGS', clear: () => { state.scen.basis = 'hosted'; } });
+    return out;
+  }
+
+  function renderActive() {
+    const items = activeShocks();
+    $('active').innerHTML = items.length
+      ? items.map((s, i) => '<span class="achip">' + esc(s.label) + '<button type="button" data-i="' + i + '" aria-label="Remove">×</button></span>').join('')
+      : '<span class="empty">Base case. No scenario changes.</span>';
+    $('active').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { items[+b.dataset.i].clear(); render(); }));
+  }
+
+  function renderStats(P) {
+    const S = P.scen, B = P.base;
+    const d = S.gm - B.gm;
+    const cards = [
+      { k: 'Blended gross margin', v: pct1(S.gm), s: (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + ' pts vs base', cls: S.gm >= 0.6 ? 'good' : S.gm >= 0.45 ? 'warn' : 'bad' },
+      { k: 'Gross profit', v: money(S.gp), s: 'Revenue ' + money(S.revenue), cls: '' },
+      { k: 'Inference cost', v: money(S.inference), s: P.basis === 'self' ? 'Self-hosted GPUs' : 'Hosted API', cls: '' },
+      { k: 'Free-tier drag', v: S.freeDrag == null ? 'n/a' : pct1(S.freeDrag), s: 'Free cost ' + money(S.freeCost) + ' of paid gross profit', cls: S.freeDrag > 0.15 ? 'warn' : '' },
+    ];
+    $('stats').innerHTML = cards.map(c => '<div class="stat ' + c.cls + '"><div class="k">' + c.k + '</div><div class="v">' + c.v + '</div><div class="s">' + c.s + '</div></div>').join('');
+  }
+
+  function drawWaterfall(br) {
+    const items = [{ t: 'Base', v: br.start, k: 'base' }];
+    let acc = br.start;
+    br.steps.forEach(s => { items.push({ t: s.label, v: s.impact, k: s.impact >= 0 ? 'pos' : 'neg', from: acc }); acc += s.impact; });
+    items.push({ t: 'Scenario', v: br.end, k: 'end' });
+    let yMin = 0, yMax = 0;
+    acc = br.start;
+    yMax = Math.max(yMax, br.start, br.end); yMin = Math.min(yMin, br.start, br.end);
+    br.steps.forEach(s => { const a = acc, b = acc + s.impact; yMax = Math.max(yMax, a, b); yMin = Math.min(yMin, a, b); acc = b; });
+    const W = 640, H = 250, L = 52, R = 8, T = 18, Btm = 42;
+    const span = (yMax - yMin) || 1;
+    const y = v => T + (yMax - v) / span * (H - T - Btm);
+    const n = items.length, gap = 8;
+    const bw = (W - L - R - gap * (n - 1)) / n;
+    let svg = '';
+    for (let g = 0; g <= 4; g++) {
+      const val = yMin + span * g / 4;
+      const yy = y(val);
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#f0f0f0"/>';
+      svg += '<text x="' + (L - 6) + '" y="' + (yy + 3) + '" text-anchor="end">' + (Math.abs(val) >= 1000 ? Math.round(val / 1000) + 'k' : Math.round(val)) + '</text>';
+    }
+    acc = br.start;
+    items.forEach((it, i) => {
+      const x = L + i * (bw + gap);
+      let topV, botV;
+      if (it.k === 'base' || it.k === 'end') { topV = Math.max(it.v, 0); botV = Math.min(it.v, 0); }
+      else { const a = acc, b = acc + it.v; topV = Math.max(a, b); botV = Math.min(a, b); acc = b; }
+      const y1 = y(topV), y2 = y(botV);
+      const fill = it.k === 'base' ? '#fecdd3' : it.k === 'end' ? '#be123c' : it.k === 'pos' ? '#16a34a' : '#e11d48';
+      svg += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(1, y2 - y1) + '" rx="3" fill="' + fill + '"/>';
+      const label = it.k === 'base' || it.k === 'end' ? money(it.v) : (it.v >= 0 ? '+' : '−') + money(Math.abs(it.v)).replace('−', '');
+      svg += '<text x="' + (x + bw / 2) + '" y="' + (y1 - 4) + '" text-anchor="middle" fill="#333" font-weight="600">' + label.replace('−$', '−$') + '</text>';
+      svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 16) + '" text-anchor="middle">' + it.t + '</text>';
+    });
+    $('wf').innerHTML = svg;
+    const ok = Math.abs(br.residual) < 0.02;
+    $('wf-tie').className = 'wf-tie' + (ok ? '' : ' bad');
+    $('wf-tie').textContent = ok ? 'Bridge ties. Residual ' + money(br.residual) + '.' : 'Bridge residual ' + money(br.residual) + '. Flagged, not hidden.';
+  }
+
+  function renderPlans(P) {
+    const head = '<thead><tr><th>Plan</th><th>Seats</th><th>Price</th><th>Input M</th><th>Output M</th><th>Cache</th><th>Revenue</th><th>Inference</th><th>GM</th><th>$ / user</th></tr></thead>';
+    const body = state.plans.map(p => {
+      const r = P.scen.rows.find(x => x.id === p.id);
+      const priceField = (p.id === 'pro' || p.id === 'team') ? 'price' : p.id === 'ent' ? 'platform' : null;
+      const priceVal = priceField ? p[priceField] : '';
+      return '<tr><td>' + esc(p.name) + '</td>'
+        + '<td><input data-id="' + p.id + '" data-f="seats" type="number" min="0" step="1" value="' + p.seats + '"></td>'
+        + '<td>' + (priceField ? '<input data-id="' + p.id + '" data-f="' + priceField + '" type="number" min="0" step="1" value="' + priceVal + '">' : '—') + '</td>'
+        + '<td><input data-id="' + p.id + '" data-f="inputTok" type="number" min="0" step="1" value="' + (p.inputTok / 1e6).toFixed(1) + '"></td>'
+        + '<td><input data-id="' + p.id + '" data-f="outputTok" type="number" min="0" step="1" value="' + (p.outputTok / 1e6).toFixed(1) + '"></td>'
+        + '<td><input data-id="' + p.id + '" data-f="cache" type="number" min="0" max="95" step="1" value="' + Math.round(p.cache * 100) + '"></td>'
+        + '<td>' + money(r.rev.total) + '</td><td>' + money(r.inference) + '</td><td>' + (r.gm == null ? '—' : pct1(r.gm)) + '</td><td>' + money(r.perUser) + '</td></tr>';
+    }).join('');
+    $('plans').innerHTML = head + '<tbody>' + body + '</tbody>';
+    $('plans').querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+      const p = state.plans.find(x => x.id === inp.dataset.id);
+      let v = +inp.value;
+      if (!isFinite(v) || v < 0) return;
+      if (inp.dataset.f === 'inputTok' || inp.dataset.f === 'outputTok') v *= 1e6;
+      if (inp.dataset.f === 'cache') v = Math.min(0.95, v / 100);
+      p[inp.dataset.f] = v;
+      render();
+    }));
+  }
+
+  function lineChart(el, series, yFmt) {
+    const W = 640, H = 260, L = 44, R = 12, T = 12, B = 32;
+    const n = series[0].pts.length;
+    let yMin = 0, yMax = 0.2;
+    series.forEach(s => s.pts.forEach(v => { if (v != null) { yMin = Math.min(yMin, v); yMax = Math.max(yMax, v); } }));
+    yMax = Math.min(1, yMax + 0.05);
+    const x = i => L + (n === 1 ? 0 : i / (n - 1) * (W - L - R));
+    const y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+    let svg = '';
+    for (let g = 0; g <= 4; g++) {
+      const val = yMin + (yMax - yMin) * g / 4;
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(val) + '" y2="' + y(val) + '" stroke="#f0f0f0"/>';
+      svg += '<text x="' + (L - 6) + '" y="' + (y(val) + 3) + '" text-anchor="end">' + yFmt(val) + '</text>';
+    }
+    series.forEach(s => {
+      let d = '';
+      s.pts.forEach((v, i) => { if (v == null) return; d += (d ? ' L' : 'M') + x(i) + ' ' + y(v); });
+      svg += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2"/>';
+    });
+    ['Jan','Apr','Jul','Oct','Dec'].forEach((lab, k) => {
+      const i = [0, 3, 6, 9, 11][k];
+      svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + lab + '</text>';
+    });
+    el.innerHTML = svg;
+  }
+
+  function renderHistory() {
+    const hist = IM.history(state.plans, state.rates, state.gpu);
+    const colors = { free: '#94a3b8', pro: '#be123c', team: '#7c3aed', ent: '#0f766e', api: '#b45309' };
+    const series = [
+      { id: 'blend', color: '#111', pts: hist.map(h => h.gm) },
+      ...['pro', 'team', 'ent', 'api'].map(id => ({ id, color: colors[id], pts: hist.map(h => h.byPlan[id]) })),
+    ];
+    lineChart($('hist'), series, v => Math.round(v * 100) + '%');
+    $('hist-leg').innerHTML = '<span><i style="background:#111"></i>Blended</span><span><i style="background:#be123c"></i>Pro</span><span><i style="background:#7c3aed"></i>Team</span><span><i style="background:#0f766e"></i>Enterprise</span><span><i style="background:#b45309"></i>API</span>';
+  }
+
+  function renderStack(P) {
+    const rows = P.scen.rows;
+    const W = 640, H = 260, L = 70, R = 12, T = 12, B = 28;
+    const max = Math.max(...rows.map(r => Math.max(r.rev.total, r.cogs, 1)));
+    const bh = (H - T - B) / rows.length;
+    let svg = '';
+    rows.forEach((r, i) => {
+      const y = T + i * bh + 8;
+      const w = v => Math.max(0, v / max * (W - L - R));
+      svg += '<text x="' + (L - 8) + '" y="' + (y + 12) + '" text-anchor="end">' + r.name + '</text>';
+      svg += '<rect x="' + L + '" y="' + y + '" width="' + w(r.inference) + '" height="16" fill="#be123c"/>';
+      svg += '<rect x="' + (L + w(r.inference)) + '" y="' + y + '" width="' + w(r.other) + '" height="16" fill="#fda4af"/>';
+      if (r.gp > 0) svg += '<rect x="' + (L + w(r.cogs)) + '" y="' + y + '" width="' + w(r.gp) + '" height="16" fill="#16a34a"/>';
+    });
+    $('stack').innerHTML = svg;
+  }
+
+  function renderCohorts(P) {
+    $('cohorts').innerHTML = '<thead><tr><th>Cohort</th><th>Seats</th><th>Intensity</th><th>Revenue</th><th>GM</th></tr></thead><tbody>'
+      + P.scen.cohorts.map(c => '<tr><td>' + c.name + '</td><td>' + Math.round(c.seats).toLocaleString('en-US') + '</td><td>' + c.intensity.toFixed(2) + '×</td><td>' + money(c.revenue) + '</td><td>' + pct1(c.gm) + '</td></tr>').join('')
+      + '</tbody>';
+  }
+
+  function renderLorenz(P) {
+    const pts = P.scen.heavy.pts;
+    const W = 640, H = 240, L = 44, R = 12, T = 12, B = 28;
+    const x = u => L + u * (W - L - R);
+    const y = v => T + (1 - v) * (H - T - B);
+    let d = '';
+    pts.forEach((p, i) => { d += (i ? ' L' : 'M') + x(p[0]) + ' ' + y(p[1]); });
+    let svg = '<line x1="' + x(0) + '" y1="' + y(0) + '" x2="' + x(1) + '" y2="' + y(1) + '" stroke="#ddd" stroke-dasharray="4 4"/>';
+    svg += '<path d="' + d + '" fill="none" stroke="#be123c" stroke-width="2"/>';
+    svg += '<text x="' + x(0.5) + '" y="' + (H - 8) + '" text-anchor="middle">Share of Pro users, lightest to heaviest</text>';
+    $('lorenz').innerHTML = svg;
+    $('heavy-note').textContent = 'The heaviest 5% of Pro users account for ' + pct1(P.scen.heavy.top5) + ' of Pro inference cost in this distribution.';
+  }
+
+  function renderCurve(P) {
+    const tokens = P.scen.rows.reduce((s, r) => s + r.served, 0);
+    const pts = IM.costCurve(tokens, P.applied.gpu);
+    const W = 640, H = 240, L = 52, R = 12, T = 12, B = 28;
+    const yMax = Math.max(...pts.map(p => p.onDemand)) * 1.05;
+    const x = u => L + (u - 0.3) / 0.65 * (W - L - R);
+    const y = v => T + (1 - v / yMax) * (H - T - B);
+    const path = key => pts.map((p, i) => (i ? 'L' : 'M') + x(p.util) + ' ' + y(p[key])).join(' ');
+    let svg = '<path d="' + path('onDemand') + '" fill="none" stroke="#94a3b8" stroke-width="2"/>';
+    svg += '<path d="' + path('reserved') + '" fill="none" stroke="#be123c" stroke-width="2"/>';
+    svg += '<text x="' + x(0.3) + '" y="' + (H - 8) + '">30%</text><text x="' + x(0.95) + '" y="' + (H - 8) + '" text-anchor="end">95% utilization</text>';
+    $('curve').innerHTML = svg;
+    const g = P.scen.rows[0].gpu;
+    const hosted = IM.compute(P.applied.plans, P.applied.rates, P.applied.gpu, 'hosted');
+    const self = IM.compute(P.applied.plans, P.applied.rates, P.applied.gpu, 'self');
+    $('gpu-note').textContent = 'At the current utilization and reserved share, self-hosted inference is ' + money(self.inference) + ' versus ' + money(hosted.inference) + ' on the hosted API. Idle hours in the paid total: ' + Math.round(P.scen.rows.reduce((s, r) => s + r.gpu.idle, 0)).toLocaleString('en-US') + '.';
+  }
+
+  function quotesOf(rows) {
+    const q = [];
+    rows.forEach(r => { if (r.quotes) q.push(r.quotes.input, r.quotes.output, r.quotes.cached); });
+    return q.filter(Boolean);
+  }
+  function highlight(text, quotes) {
+    const spans = [];
+    quotes.forEach(q => {
+      let from = 0;
+      while (q) {
+        const i = text.indexOf(q, from);
+        if (i < 0) break;
+        spans.push([i, i + q.length]);
+        from = i + q.length;
+      }
+    });
+    spans.sort((a, b) => a[0] - b[0]);
+    let html = '', pos = 0;
+    spans.forEach(([a, b]) => {
+      if (a < pos) return;
+      html += esc(text.slice(pos, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>';
+      pos = b;
+    });
+    return html + esc(text.slice(pos));
+  }
+
+  function renderSheet() {
+    $('sheets').innerHTML = Object.values(IM.SHEETS).map(s => '<button type="button" data-v="' + s.id + '" aria-pressed="' + (state.sheetId === s.id) + '">' + esc(s.title) + '</button>').join('')
+      + '<button type="button" data-v="custom" aria-pressed="' + (state.sheetId === 'custom') + '">Pasted</button>';
+    $('sheets').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.v === 'custom') return;
+      state.sheetId = b.dataset.v;
+      state.source = IM.SHEETS[state.sheetId].text;
+      state.rows = IM.clone(IM.SHEETS[state.sheetId].rows);
+      $('paste').value = '';
+      renderSheet();
+    }));
+    const checked = IM.validateExtraction(state.source, state.rows);
+    $('src').innerHTML = highlight(state.source, quotesOf(state.rows));
+    $('rates').innerHTML = '<thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cached</th><th>Check</th></tr></thead><tbody>'
+      + checked.map(c => '<tr><td>' + esc(c.row.name || c.row.model) + '</td><td>$' + Number(c.row.input_per_mtok).toFixed(2) + '</td><td>$' + Number(c.row.output_per_mtok).toFixed(2) + '</td><td>$' + Number(c.row.cached_input_per_mtok).toFixed(2) + '</td><td>' + (c.ok ? '<span class="pill good">cited</span>' : '<span class="pill bad">reject</span>') + '</td></tr>').join('')
+      + '</tbody>';
+    const ok = checked.length === 3 && checked.every(c => c.ok);
+    $('rate-check').textContent = checked.filter(c => c.ok).length + ' / ' + checked.length + ' cited';
+    $('extract-check').className = 'check ' + (ok ? 'ok' : 'bad');
+    $('extract-check').innerHTML = ic(ok ? 'check' : 'alert') + '<span>' + (ok
+      ? 'All ' + checked.length + ' models are cited. Each rate appears in its quote, and each quote appears in the source.'
+      : 'Extraction failed the citation check. Rates were not applied.') + '</span>';
+    $('accept').disabled = !ok;
+  }
+
+  function addFact(id, value, kind, desc) { FACTS[id] = { value, kind, desc }; }
+  function cite(id) {
+    const f = FACTS[id];
+    let shown;
+    if (f.kind === 'pct') shown = pct1(f.value);
+    else if (f.kind === 'money') shown = money(f.value);
+    else shown = String(f.value);
+    return '<button type="button" class="cite" data-fact="' + id + '">' + shown + '<sup></sup></button>';
+  }
+
+  function buildNotes(P) {
+    Object.keys(FACTS).forEach(k => delete FACTS[k]);
+    const S = P.scen, B = P.base;
+    addFact('gm', S.gm, 'pct', 'Blended gross margin');
+    addFact('rev', S.revenue, 'money', 'Revenue');
+    addFact('gp', S.gp, 'money', 'Gross profit');
+    addFact('inf', S.inference, 'money', 'Inference cost');
+    addFact('free', S.freeCost, 'money', 'Free-tier cost');
+    addFact('drag', S.freeDrag, 'pct', 'Free-tier cost as a share of paid gross profit');
+    addFact('pro', S.rows.find(r => r.id === 'pro').gm, 'pct', 'Pro gross margin');
+    addFact('team', S.rows.find(r => r.id === 'team').gm, 'pct', 'Team gross margin');
+    addFact('ent', S.rows.find(r => r.id === 'ent').gm, 'pct', 'Enterprise gross margin');
+    addFact('api', S.rows.find(r => r.id === 'api').gm, 'pct', 'API gross margin');
+    addFact('top', S.heavy.top5, 'pct', 'Heaviest 5% share of Pro inference cost');
+    addFact('q4', S.cohorts.find(c => c.id === 'q4').gm, 'pct', '2026 Q4 Pro cohort gross margin');
+    addFact('be', S.be.be, 'count', 'Pro break-even tokens per seat');
+    addFact('actual', S.be.tokensPerSeat, 'count', 'Pro actual tokens per seat');
+    addFact('basegm', B.gm, 'pct', 'Base blended gross margin');
+    addFact('resid', P.bridge.residual, 'money', 'Bridge residual');
+    const pro = S.rows.find(r => r.id === 'pro');
+    let h = '<h4>December margin note</h4>';
+    h += '<p>Quill AI, a fictional product, earns a blended gross margin of ' + cite('gm') + ' on revenue of ' + cite('rev') + '. Gross profit is ' + cite('gp') + ' after inference cost of ' + cite('inf') + '. The base case margin is ' + cite('basegm') + '.</p>';
+    h += '<p>Free-tier cost is ' + cite('free') + ', equal to ' + cite('drag') + ' of paid gross profit. Plan margins are Pro ' + cite('pro') + ', Team ' + cite('team') + ', Enterprise ' + cite('ent') + ', and API ' + cite('api') + '.</p>';
+    h += '<p>The 2026 Q4 Pro cohort earns ' + cite('q4') + '. In the synthetic heavy-user distribution, the heaviest twentieth of Pro users account for ' + cite('top') + ' of Pro inference cost. Pro break-even is ' + cite('be') + ' tokens per seat; actual usage is ' + cite('actual') + '.</p>';
+    h += '<p>The margin bridge residual is ' + cite('resid') + '. Rates in force: ' + esc(state.acceptedLabel) + '.</p>';
+    h += '<p class="note" style="margin:0">Synthetic example data. Draft prepared by the model; review before circulating.</p>';
+    return h;
+  }
+
+  function figMatches(fig, f) {
+    if (f.kind === 'pct') return fig.kind === 'pct' && Math.abs(fig.value - f.value) <= 0.0006;
+    if (f.kind === 'count') return fig.kind === 'money' && Math.abs(fig.value - f.value) <= 0.51;
+    return fig.kind === 'money' && Math.abs(fig.value - f.value) <= Math.max(0.51, Math.abs(f.value) * 0.0005);
+  }
+  function verifyNotes(root) {
+    const ledger = [];
+    [...root.querySelectorAll('.cite')].forEach((c, i) => {
+      const f = FACTS[c.dataset.fact];
+      const txt = c.childNodes[0] ? c.childNodes[0].textContent : c.textContent;
+      const figs = IM.extractFigures(txt);
+      const ok = !!(f && figs.length === 1 && figMatches(figs[0], f));
+      c.classList.toggle('bad', !ok);
+      if (c.querySelector('sup')) c.querySelector('sup').textContent = i + 1;
+      ledger.push({ n: i + 1, shown: txt.trim(), desc: f ? f.desc : '—', ok });
+    });
+    const clone = root.cloneNode(true);
+    clone.querySelectorAll('.cite').forEach(c => c.replaceWith(document.createTextNode(' ')));
+    const loose = IM.unsupportedFigures(clone.textContent, Object.values(FACTS)).filter(fg => !(fg.kind === 'money' && fg.value < 10 && !/\$/.test(fg.raw)));
+    return { ledger, loose, allOk: ledger.every(l => l.ok) && loose.length === 0, total: ledger.length };
+  }
+
+  function renderNotes(P) {
+    $('narr-view').querySelector('[data-v=ai]').disabled = !state.aiNarr;
+    $('narr-view').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.narrView));
+    const draft = buildNotes(P);
+    $('notes').innerHTML = state.narrView === 'ai' && state.aiNarr ? state.aiNarr : draft;
+    const res = verifyNotes($('notes'));
+    lastCheck = res;
+    if (res.allOk) {
+      $('numcheck').className = 'check ok';
+      $('numcheck').innerHTML = ic('check') + '<span><b>Verified.</b> All ' + res.total + ' figures trace to the live model.</span>';
+    } else {
+      $('numcheck').className = 'check bad';
+      $('numcheck').innerHTML = ic('alert') + '<span><b>Check failed.</b> ' + res.loose.map(l => esc(l.raw)).join(', ') + ' ' + res.ledger.filter(l => !l.ok).map(l => esc(l.shown)).join(', ') + '. Flagged, not fixed.</span>';
+    }
+    $('ledger-n').textContent = res.ledger.filter(l => l.ok).length + ' / ' + res.total + ' reconciled';
+    $('ledger').innerHTML = '<thead><tr><th>#</th><th>Shown</th><th style="text-align:left">Model</th><th>Check</th></tr></thead><tbody>'
+      + res.ledger.map(l => '<tr><td>' + l.n + '</td><td>' + esc(l.shown) + '</td><td style="text-align:left">' + esc(l.desc) + '</td><td>' + (l.ok ? '<span class="pill good">✓</span>' : '<span class="pill bad">✗</span>') + '</td></tr>').join('')
+      + res.loose.map(l => '<tr><td>—</td><td>' + esc(l.raw) + '</td><td style="text-align:left">no citation</td><td><span class="pill bad">✗</span></td></tr>').join('')
+      + '</tbody>';
+  }
+
+  function renderProposal() {
+    const p = state.proposal;
+    if (!p) { $('proposal').innerHTML = ''; return; }
+    $('proposal').innerHTML = '<div class="proposal"><h4>Proposed changes — review and apply</h4>'
+      + (p.shocks.length ? p.shocks.map((s, i) => '<label class="pitem"><input type="checkbox" data-i="' + i + '"' + (s.include && s.ok ? ' checked' : '') + (s.ok ? '' : ' disabled') + '><span><span class="lab">' + esc(s.ok ? IM.shockLabel(s) : (s.reason || 'rejected')) + '</span><div class="q">from “' + esc(s.quote || '') + '”</div></span></label>').join('') : '<p class="empty">No driver change was mapped.</p>')
+      + (p.unmapped.length ? '<div class="unmap">' + p.unmapped.map(u => esc(u.text) + ' — ' + esc(u.reason)).join('<br>') + '</div>' : '')
+      + '<div class="pactions"><button class="btn primary" type="button" id="apply">Apply selected</button><button class="btn" type="button" id="discard">Discard</button></div></div>';
+    $('proposal').querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => { p.shocks[+c.dataset.i].include = c.checked; }));
+    $('apply').addEventListener('click', () => {
+      const chosen = p.shocks.filter(s => s.ok && s.include);
+      const next = IM.shocksToScen(chosen);
+      if (chosen.some(s => s.kind === 'pro_small_share')) state.scen.proSmall = next.proSmall;
+      if (chosen.some(s => s.kind === 'team_price_add')) state.scen.teamPriceAdd = next.teamPriceAdd;
+      if (chosen.some(s => s.kind === 'pro_price')) state.scen.proPrice = next.proPrice;
+      if (chosen.some(s => s.kind === 'cache_add_pts')) state.scen.cacheAdd = next.cacheAdd;
+      if (chosen.some(s => s.kind === 'token_rate_pct')) state.scen.ratePct = next.ratePct;
+      if (chosen.some(s => s.kind === 'reserved_pct')) state.scen.reserved = next.reserved;
+      if (chosen.some(s => s.kind === 'utilization_pct')) state.scen.util = next.util;
+      if (chosen.some(s => s.kind === 'basis')) state.scen.basis = next.basis;
+      state.proposal = null;
+      render();
+    });
+    $('discard').addEventListener('click', () => { state.proposal = null; renderProposal(); });
+  }
+
+  function render() {
+    const P = pack();
+    syncLevers();
+    $('basis').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (state.scen.basis || 'hosted')));
+    renderStats(P);
+    drawWaterfall(P.bridge);
+    renderActive();
+    renderPlans(P);
+    renderHistory();
+    renderStack(P);
+    renderCohorts(P);
+    renderLorenz(P);
+    renderCurve(P);
+    renderNotes(P);
+    renderProposal();
+  }
+
+  function audit(title, raw, rows) {
+    $('audit-wrap').hidden = false;
+    $('audit').innerHTML = '<div class="vr"><b>' + esc(title) + '</b></div><pre>' + esc(raw) + '</pre>' + rows.map(r => '<div class="vr ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓' : '✗') + ' ' + esc(r.text) + '</div>').join('');
+  }
+
+  async function claude(system, user, key) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 2000, system, messages: [{ role: 'user', content: user }] }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+    return data.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  }
+  const strip = s => s.replace(/^```(?:json|html)?/, '').replace(/```$/, '').trim();
+
+  function xmlEsc(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function sheetML(sheets) {
+    let x = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">';
+    sheets.forEach(sh => {
+      x += '<Worksheet ss:Name="' + xmlEsc(sh.name) + '"><Table>';
+      sh.rows.forEach(r => {
+        x += '<Row>';
+        r.forEach(c => {
+          if (c && typeof c === 'object' && c.f) x += '<Cell ss:Formula="' + xmlEsc(c.f) + '"><Data ss:Type="Number">' + (c.v ?? 0) + '</Data></Cell>';
+          else if (typeof c === 'number' && isFinite(c)) x += '<Cell><Data ss:Type="Number">' + c + '</Data></Cell>';
+          else x += '<Cell><Data ss:Type="String">' + xmlEsc(c == null ? '' : c) + '</Data></Cell>';
+        });
+        x += '</Row>';
+      });
+      x += '</Table></Worksheet>';
+    });
+    return x + '</Workbook>';
+  }
+  const save = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })); const l = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+  const qcsv = s => /[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+
+  function exportRows() {
+    const P = pack();
+    const unit = [['plan', 'seats', 'revenue', 'inference', 'other_cogs', 'gross_profit', 'gross_margin', 'per_user']];
+    P.scen.rows.forEach(r => unit.push([r.name, r.seats, r.rev.total, r.inference, r.other, r.gp, r.gm, r.perUser]));
+    const coh = [['cohort', 'seats', 'intensity', 'revenue', 'gross_profit', 'gross_margin']];
+    P.scen.cohorts.forEach(c => coh.push([c.name, c.seats, c.intensity, c.revenue, c.gp, c.gm]));
+    const br = [['step', 'impact'], ['Base', P.bridge.start]];
+    P.bridge.steps.forEach(s => br.push([s.label, s.impact]));
+    br.push(['Scenario', P.bridge.end], ['Residual', P.bridge.residual]);
+    const rates = [['model', 'input_per_mtok', 'output_per_mtok', 'cached_input_per_mtok', 'input_quote', 'output_quote', 'cached_quote']];
+    state.rows.forEach(r => rates.push([r.model, r.input_per_mtok, r.output_per_mtok, r.cached_input_per_mtok, r.quotes.input, r.quotes.output, r.quotes.cached]));
+    return { unit, coh, br, rates };
+  }
+
+  $('chips').innerHTML = PRESETS.map(p => '<button type="button" class="chip">' + esc(p) + '</button>').join('');
+  $('chips').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { $('nl').value = PRESETS[i]; $('parse').click(); }));
+  $('parse').addEventListener('click', async () => {
+    const text = $('nl').value.trim();
+    if (!text) return;
+    if ($('ai-on').checked && $('api-key').value.trim()) {
+      $('parse').disabled = true;
+      try {
+        const raw = await claude('Return ONLY a JSON array of scenario shocks. Each item: {"kind": one of pro_small_share, team_price_add, pro_price, cache_add_pts, token_rate_pct, reserved_pct, utilization_pct, basis, "value": number or "self", "quote": exact substring of the request}. pro_small_share is a fraction 0-0.9. Never return a margin, revenue, or cost.', text, $('api-key').value.trim());
+        const arr = JSON.parse(strip(raw));
+        if (!Array.isArray(arr)) throw new Error('not an array');
+        const shocks = [], rows = [];
+        arr.forEach(it => {
+          const s = { kind: it && it.kind, value: it && it.value, quote: it && it.quote, include: true };
+          const allowed = ['pro_small_share','team_price_add','pro_price','cache_add_pts','token_rate_pct','reserved_pct','utilization_pct','basis'];
+          const errs = [];
+          if (!allowed.includes(s.kind)) errs.push('unknown kind');
+          if (!IM.quoteOk(text, s.quote)) errs.push('quote is not in the prompt');
+          if (s.kind !== 'basis' && (typeof s.value !== 'number' || !isFinite(s.value))) errs.push('value must be a number');
+          s.ok = errs.length === 0; s.reason = errs.join('; ');
+          rows.push({ ok: s.ok, text: JSON.stringify(it) + (s.ok ? ' — accepted' : ' — rejected: ' + s.reason) });
+          shocks.push(s);
+        });
+        audit('Parser response', raw, rows);
+        state.proposal = { shocks, unmapped: [] };
+      } catch (err) {
+        const r = IM.parse(text);
+        audit('AI parsing failed, offline parser used', err.message, []);
+        state.proposal = { shocks: r.shocks, unmapped: r.unmapped.concat([{ text: 'AI', reason: err.message }]) };
+      } finally { $('parse').disabled = false; renderProposal(); }
+      return;
+    }
+    const r = IM.parse(text);
+    state.proposal = { shocks: r.shocks.map(s => ({ ...s, include: !!s.ok })), unmapped: r.unmapped };
+    renderProposal();
+  });
+  $('nl').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('parse').click(); } });
+
+  $('basis').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.scen.basis = b.dataset.v;
+    render();
+  });
+  $('ai-on').addEventListener('change', () => {
+    const on = $('ai-on').checked;
+    $('api-key').disabled = !on; $('ai-extract').disabled = !on; $('ai-narr').disabled = !on;
+    $('parser-mode').textContent = on ? 'AI parsing on · falls back to offline parser' : 'offline parser · no key needed';
+  });
+  $('extract').addEventListener('click', () => {
+    const text = $('paste').value.trim();
+    if (!text) return;
+    state.sheetId = 'custom';
+    state.source = text;
+    state.rows = IM.extractRates(text);
+    renderSheet();
+  });
+  $('ai-extract').addEventListener('click', async () => {
+    const text = ($('paste').value.trim() || state.source);
+    const key = $('api-key').value.trim();
+    if (!key) { $('api-key').focus(); return; }
+    try {
+      const raw = await claude('Extract model rates. Return ONLY JSON: [{"model":"small|large|reasoning","name":"...","input_per_mtok":n,"output_per_mtok":n,"cached_input_per_mtok":n,"quotes":{"input":"exact line","output":"exact line","cached":"exact line"}}]. Every number must appear in its quote. Every quote must be an exact substring of the source. Do not compute margins.', text, key);
+      const rows = JSON.parse(strip(raw));
+      const checked = IM.validateExtraction(text, rows);
+      audit('Rate extraction', raw, checked.map(c => ({ ok: c.ok, text: (c.row.model || '?') + (c.ok ? ' cited' : ' rejected: ' + c.errs.join('; ')) })));
+      if (checked.length && checked.every(c => c.ok)) { state.source = text; state.rows = rows; state.sheetId = 'custom'; renderSheet(); }
+    } catch (err) {
+      audit('AI extraction failed', err.message, []);
+    }
+  });
+  $('accept').addEventListener('click', () => {
+    const checked = IM.validateExtraction(state.source, state.rows);
+    if (!(checked.length === 3 && checked.every(c => c.ok))) return;
+    state.rates = IM.ratesFromRows(state.rows);
+    state.acceptedLabel = state.sheetId === 'custom' ? 'accepted pasted card' : IM.SHEETS[state.sheetId].title;
+    render();
+  });
+  $('reject-rates').addEventListener('click', () => {
+    state.rates = IM.clone(IM.RATES0);
+    state.acceptedLabel = 'Northwind card, 1 Nov 2026';
+    render();
+  });
+  $('ai-narr').addEventListener('click', async () => {
+    const key = $('api-key').value.trim(); if (!key) { $('api-key').focus(); return; }
+    try {
+      state.narrView = 'draft'; render();
+      const draft = $('notes').innerHTML;
+      const before = [...$('notes').querySelectorAll('.cite')].map(c => c.dataset.fact).sort().join();
+      const raw = await claude('Reword this margin note. Keep every <button class="cite"> element exactly, including attributes and contents. Do not add or change any number. Return only HTML.', draft, key);
+      const tmp = document.createElement('div'); tmp.innerHTML = strip(raw);
+      tmp.querySelectorAll('script,style,iframe,img,object').forEach(n => n.remove());
+      const res = verifyNotes(tmp);
+      const after = [...tmp.querySelectorAll('.cite')].map(c => c.dataset.fact).sort().join();
+      audit('Narrative rewrite', raw, [
+        { ok: res.loose.length === 0, text: res.loose.length ? 'uncited figures' : 'no figures outside citations' },
+        { ok: res.ledger.every(l => l.ok), text: res.ledger.every(l => l.ok) ? 'citations match' : 'a citation changed' },
+        { ok: before === after, text: before === after ? 'same citations' : 'citation set changed' },
+      ]);
+      if (res.allOk && before === after) { state.aiNarr = tmp.innerHTML; state.narrView = 'ai'; }
+      else { state.aiNarr = null; state.narrView = 'draft'; }
+      render();
+    } catch (err) {
+      $('numcheck').className = 'check bad';
+      $('numcheck').innerHTML = ic('alert') + '<span>AI rewrite failed: ' + esc(err.message) + '. The draft is unchanged.</span>';
+    }
+  });
+  $('narr-view').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    state.narrView = b.dataset.v; render();
+  });
+  $('notes').addEventListener('click', e => {
+    const c = e.target.closest('.cite'); if (!c) return;
+    const f = FACTS[c.dataset.fact]; if (!f) return;
+    const shown = c.childNodes[0].textContent;
+    $('citebox').innerHTML = '<b>' + esc(shown) + '</b> → ' + esc(f.desc) + '. ' + (c.classList.contains('bad') ? 'Does not reconcile.' : 'Reconciles within display rounding.');
+  });
+  $('csv').addEventListener('click', () => {
+    const x = exportRows();
+    const lines = [];
+    const add = (title, rows) => { lines.push(title); rows.forEach(r => lines.push(r.map(qcsv).join(','))); lines.push(''); };
+    add('Unit economics', x.unit); add('Cohort margin', x.coh); add('Bridge', x.br); add('Extracted rates', x.rates);
+    lines.push('Synthetic example data for a fictional product (Quill AI).');
+    save('inference-margin.csv', lines.join('\n'), 'text/csv');
+  });
+  $('xls').addEventListener('click', () => {
+    const x = exportRows();
+    save('inference-margin.xls', sheetML([
+      { name: 'Unit economics', rows: x.unit },
+      { name: 'Cohort margin', rows: x.coh },
+      { name: 'Bridge', rows: x.br },
+      { name: 'Extracted rates', rows: x.rates },
+    ]), 'application/vnd.ms-excel');
+  });
+  $('reset').addEventListener('click', () => {
+    state.plans = IM.plans0();
+    state.rates = IM.clone(IM.RATES0);
+    state.gpu = IM.clone(IM.GPU0);
+    state.scen = IM.emptyScen();
+    state.proposal = null; state.aiNarr = null; state.narrView = 'draft';
+    state.acceptedLabel = 'Northwind card, 1 Nov 2026';
+    $('nl').value = '';
+    render();
+  });
+
+  buildLevers();
+  renderSheet();
+  render();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  window.IMApp = { state, render, pack, verifyNotes, get lastCheck() { return lastCheck; } };
+})();
+  </script>
+</body>
+</html>

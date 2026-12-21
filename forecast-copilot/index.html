@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forecast Copilot · rolling forecast, driver bridge, scenario stress test · Zoe Li</title>
+  <meta name="description" content="Ask for a scenario in plain English. A deterministic 12-month SaaS forecast does the math, a driver bridge shows the walk, and every figure in the commentary is checked against the model.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%234338ca'/><path d='M16 44V30M27 44V20M38 44V34M49 44V14' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
+  <style>
+/* Shared look for Zoe Li's project pages. Each page sets --accent / --accent-soft. */
+:root {
+  --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
+  --accent: #0f766e; --accent-soft: #f0fdfa; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* nav */
+.top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(20px, calc((100% - 1080px) / 2)); background: rgba(255,255,255,.82);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; }
+.mark svg.i { width: 16px; height: 16px; }
+.top nav { display: flex; gap: 4px; align-items: center; }
+.top nav a { text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 10px; border-radius: 8px; }
+.top nav a:hover { color: var(--ink); background: var(--bg-soft); }
+.top nav a.gh { border: 1px solid var(--line); color: var(--ink); }
+
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+
+/* hero */
+.hero { text-align: center; padding: 72px 0 40px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); padding: 5px 12px; border-radius: 999px; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.hero h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; font-weight: 500; letter-spacing: -.01em; margin: 0 auto 14px; max-width: 760px; }
+.hero .why { color: var(--muted); max-width: 680px; margin: 0 auto 26px; }
+.cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--sans); padding: 11px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: transform .15s, box-shadow .2s, background .2s; }
+.btn:hover { box-shadow: 0 6px 16px -10px rgba(0,0,0,.35); transform: translateY(-1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.byline { margin-top: 18px; font-size: 13px; color: var(--faint); }
+.byline a { color: var(--muted); }
+
+/* stat cards */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 24px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; }
+.stat .k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.stat .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.good .v { color: var(--good); } .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--bad); }
+
+/* sections */
+.sec { padding: 56px 0 8px; }
+.sec-tag { display: inline-block; font: 600 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; margin-bottom: 14px; }
+.sec h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.sec > p.sub { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+.card { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card h3 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+
+/* controls */
+.controls { display: grid; gap: 10px; }
+.field { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; font-size: 13px; color: var(--muted); }
+.field output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+input[type=range] { grid-column: 1 / -1; width: 100%; height: 18px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #e7e7e7 var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #e7e7e7 var(--p, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #f3f3f3; gap: 2px; flex-wrap: wrap; }
+.seg button { font: 500 13px/1 var(--sans); border: 0; background: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* tables */
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: right; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.t td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #f4f4f4; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t input { width: 100%; font: inherit; text-align: right; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; background: transparent; }
+table.t input:hover { border-color: var(--line); } table.t input:focus { outline: none; border-color: var(--accent); background: #fff; }
+table.t td:first-child input { text-align: left; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.good { color: var(--good); background: #f0fdf4; } .pill.warn { color: var(--warn); background: #fffbeb; } .pill.bad { color: var(--bad); background: #fef2f2; }
+
+/* formulas */
+.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre; color: #333; }
+.formula b { color: var(--accent); font-weight: 600; }
+.note { font-size: 13px; color: var(--faint); margin-top: 10px; }
+
+/* charts */
+.chart { width: 100%; display: block; overflow: visible; }
+.chart text { font: 11px var(--sans); fill: #888; }
+.chart .grid line { stroke: #f0f0f0; }
+.chart .axis line { stroke: #ddd; }
+.chart .cursor { stroke: #bbb; stroke-dasharray: 3 3; }
+.tip { position: absolute; pointer-events: none; background: rgba(17,17,17,.92); color: #fff; font: 12px/1.5 var(--sans); padding: 8px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); margin-top: -10px; opacity: 0; transition: opacity .12s; z-index: 5; }
+.tip b { font-variant-numeric: tabular-nums; }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.chart-wrap { position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+/* limits list */
+.limits { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.limits li { display: flex; gap: 12px; padding: 14px 16px; border: 1px dashed #e2e2e2; border-radius: 12px; font-size: 14px; color: #444; }
+.limits li svg.i { color: var(--warn); margin-top: 2px; }
+
+/* footer */
+footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px 48px; text-align: center; font-size: 13px; color: var(--faint); }
+.family { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.family a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.family a:hover { color: var(--ink); border-color: #ccc; }
+.family a[aria-current] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid2, .grid3, .limits { grid-template-columns: 1fr; }
+  .top nav a:not(.gh) { display: none; }
+}
+
+/* grid children may shrink below their content (wide tables scroll inside their card) */
+.tool > *, .stack > *, .grid2 > *, .grid3 > * { min-width: 0; }
+
+
+/* Forecast Copilot page styles, on top of the shared project-page look */
+:root { --accent: #4338ca; --accent-soft: #eef2ff; }
+.card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stack { display: grid; gap: 16px; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #b45309; }
+.synth b { color: #78350f; }
+
+/* copilot */
+.copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .copilot { grid-template-columns: 1fr; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; transition: border-color .15s, background .15s; text-align: left; }
+.chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+.nl textarea { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; }
+.nl textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.nl .btn { align-self: stretch; }
+@media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
+.hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+
+.proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
+.proposal h4 { margin: 0 0 8px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.proposal h4 .src { margin-left: auto; font-weight: 500; font-size: 12px; color: var(--muted); }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #e0e0f5; font-size: 13.5px; }
+.pitem:first-of-type { border-top: 0; }
+.pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.pitem .lab { font-weight: 600; }
+.pitem .q { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.pitem .q q { font-style: italic; }
+.pitem .note { color: var(--warn); font-size: 12.5px; margin: 2px 0 0; }
+.pitem .edit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.pitem .edit input, .pitem .edit select { font: 12.5px var(--sans); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: #fff; color: #222; }
+.pitem .edit input[type=number] { width: 76px; text-align: right; }
+.unmap { margin-top: 8px; font-size: 12.5px; color: #991b1b; background: #fef2f2; border-radius: 8px; padding: 8px 10px; }
+.unmap div + div { margin-top: 4px; }
+.pactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pactions .btn { padding: 8px 12px; font-size: 13px; }
+
+.active { margin-top: 14px; }
+.active .lbl { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+.achip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 999px; padding: 4px 6px 4px 10px; margin: 0 6px 6px 0; }
+.achip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 50%; }
+.achip button:hover { background: rgba(67,56,202,.12); }
+.empty { font-size: 13px; color: var(--faint); }
+
+details.ai { margin-top: 14px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
+details.ai summary { cursor: pointer; font-size: 13.5px; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.ai summary::-webkit-details-marker { display: none; }
+details.ai[open] summary { margin-bottom: 10px; }
+.ai-toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 8px; }
+.ai-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-row input { flex: 1; min-width: 200px; font: 13px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.ai-row input:focus { outline: none; border-color: var(--accent); }
+.ai-row .btn { padding: 8px 12px; font-size: 13px; }
+.ai-row .btn:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+details.ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.audit { margin-top: 10px; }
+.audit pre { font: 12px/1.55 var(--mono); background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; overflow: auto; max-height: 260px; margin: 6px 0 0; white-space: pre-wrap; }
+.audit .vr { font-size: 12.5px; margin: 4px 0 0; }
+.audit .vr.ok { color: var(--good); } .audit .vr.bad { color: var(--bad); }
+
+/* levers */
+.levers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 8px; }
+@media (max-width: 560px) { .levers { grid-template-columns: 1fr; } }
+.lever { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--muted); align-items: center; }
+.lever output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lever input[type=range] { grid-column: 1 / -1; }
+.lever select { grid-column: 1 / -1; font: 13px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; margin-top: 4px; }
+
+/* waterfall */
+.wf-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wf-head .seg { margin-left: auto; }
+.wf-tie { font-size: 12.5px; margin-top: 8px; color: var(--good); }
+.wf-tie.bad { color: var(--bad); }
+svg.chart .bar-base { fill: #c7d2fe; }
+svg.chart .bar-pos { fill: #16a34a; }
+svg.chart .bar-neg { fill: #dc2626; }
+svg.chart .bar-end { fill: var(--accent); }
+svg.chart .conn { stroke: #cbd5e1; stroke-dasharray: 3 3; }
+svg.chart .vl { font-weight: 600; fill: #333; font-size: 11px; }
+svg.chart .zero { stroke: #ddd; }
+
+/* forecast table */
+.tbl-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.tbl-tools .io { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tbl-tools .btn, .io .btn { padding: 8px 12px; font-size: 13px; }
+table.fc { border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.fc th, table.fc td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #f3f3f3; }
+table.fc thead th { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); font-weight: 600; background: #fff; }
+table.fc thead tr.grp th { text-align: center; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 11.5px; }
+table.fc thead tr.grp th.fy { color: var(--accent); }
+table.fc th.lbl, table.fc td.lbl { position: sticky; left: 0; background: #fff; text-align: left; z-index: 2; border-right: 1px solid var(--line); min-width: 170px; font-weight: 500; }
+table.fc thead th.lbl { z-index: 3; }
+table.fc td.sep, table.fc th.sep { border-left: 1px solid var(--line); }
+table.fc tr.total td { font-weight: 650; background: #fcfcff; }
+table.fc tr.total td.lbl { background: #fcfcff; }
+table.fc tr.sec td { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 700; padding-top: 12px; border-bottom: 0; }
+table.fc td.d.fav { color: var(--good); } table.fc td.d.unf { color: var(--bad); }
+table.fc td.d.fav.big { background: #f0fdf4; } table.fc td.d.unf.big { background: #fef2f2; }
+table.fc td.sc { color: #111; }
+table.fc td.hl { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft) !important; transition: background .2s; }
+table.fc tr.indent td.lbl { padding-left: 18px; color: var(--muted); font-weight: 400; }
+
+/* notes */
+.notes { font-size: 14.5px; line-height: 1.7; color: #222; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.notes h4 { margin: 0 0 6px; font-size: 15px; }
+.notes p { margin: 0 0 10px; }
+.notes ul { margin: 0 0 10px; padding-left: 20px; }
+.notes li { margin: 2px 0; }
+.cite { border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; color: inherit; padding: 0 1px; cursor: pointer; border-bottom: 1.5px dotted var(--accent); font-weight: 600; }
+.cite:hover, .cite:focus-visible { background: var(--accent-soft); outline: none; border-radius: 3px; }
+.cite.bad { border-bottom-color: var(--bad); color: var(--bad); background: #fef2f2; }
+.cite sup { font-size: 9.5px; color: var(--accent); margin-left: 1px; font-weight: 600; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.check.ok { background: #f0fdf4; color: #166534; } .check.bad { background: #fef2f2; color: #991b1b; }
+.check svg.i { margin-top: 2px; }
+.check code { font: 600 12.5px var(--mono); background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 4px; }
+.citebox { margin-top: 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--bg-soft); border-radius: 0 8px 8px 0; min-height: 20px; }
+.notes-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .notes-grid { grid-template-columns: 1fr; } }
+table.br td.neg { color: var(--bad); } table.br td.pos { color: var(--good); }
+.tabs { margin-left: auto; }
+.tabs button { padding: 6px 10px; font-size: 12.5px; }
+.stat .d { font-size: 12.5px; font-weight: 600; }
+.stat .d.fav { color: var(--good); } .stat .d.unf { color: var(--bad); } .stat .d.flat { color: var(--faint); }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.flow div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); }
+.flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+.flow .n { font: 600 11px var(--mono); color: var(--accent); }
+@media (max-width: 860px) { .flow { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .flow { grid-template-columns: 1fr; } }
+
+.cite.inp { font-weight: 500; }
+.cite sup { font-size: 9px; }
+
+.copilot > *, .notes-grid > * { min-width: 0; }
+.notes-grid .card, .copilot .card { max-width: 100%; }
+
+.notes-grid .scroll-x { max-height: 620px; overflow-y: auto; }
+table.fc thead th { background: #fff; }
+table.fc thead tr.grp th.fy { background: var(--accent-soft); }
+table.fc th.fy-col, table.fc td.fy-col { background: #fafaff; }
+table.fc tr.total td.fy-col { background: #f4f4ff; }
+.formula { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div hidden aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/><circle cx="12" cy="18" r="1.3"/></symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/><path d="M9.5 14.5h5M9.5 12v5M14.5 12v5"/></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="arrow-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6V3M4.9 10.9 3 9M19.1 10.9 21 9"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></symbol>
+  <symbol id="factory" viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V5h4v16H3Z"/><path d="M7 17h2M12 17h2"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Z"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+  </div>
+
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#chart"/></svg></span>Forecast Copilot</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">FP&amp;A · Rolling forecast · Scenarios · SaaS</span>
+      <h1>Ask for a scenario. <em>The math answers</em>, and shows its work.</h1>
+      <p class="lede">Type "enterprise churn +150 bps in Q2–Q4." Get a 12-month forecast, the bridge from base, and a board note where every number is checked.</p>
+      <p class="why">Plain English goes in. A parser turns it into driver changes you review before anything moves. A deterministic model recomputes ARR, revenue, margin, EBITDA, cash and runway. The language layer never does arithmetic.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Try a scenario</a>
+        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
+        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">Source</a> · Sample: a synthetic FY2027 plan for a fictional B2B SaaS company</p>
+    </section>
+
+    <div class="synth"><svg class="i"><use href="#alert"/></svg><span><b>Synthetic example data.</b> "Lumen Analytics" is a fictional Series C B2B SaaS company built for this demo. Its ARR, headcount, costs and cash are made up to look realistic. Nothing here comes from any employer, client or real company.</span></div>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Say it the way a CFO would.</h2>
+      <p class="sub">Pick a preset or write your own scenario. Review the proposed driver changes, apply them, and watch the forecast, the bridge and the board note update together.</p>
+
+      <div class="copilot">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#sparkle"/></svg></span>Scenario Copilot <span class="right" id="parser-mode">offline parser · no key needed</span></h3>
+          <div class="chips" id="chips"></div>
+          <div class="nl">
+            <textarea id="nl" placeholder="e.g. Churn rises to 1.2% a month from March, delay R&amp;D hiring by 2 months, and cut cloud unit cost 10% in Q4" aria-label="Describe a scenario in plain English"></textarea>
+            <button class="btn primary" id="parse"><svg class="i"><use href="#arrow"/></svg>Read scenario</button>
+          </div>
+          <p class="hint">Understands churn, NRR, expansion, new ARR, paid acquisition and payback, price, hosting COGS, hiring delays, freezes and headcount, opex by department, and periods like Q2–Q4, H2, "from March". Press Enter to read.</p>
+          <div id="proposal"></div>
+
+          <div class="active">
+            <div class="lbl">Active scenario</div>
+            <div id="active"></div>
+          </div>
+
+          <details class="ai" id="ai">
+            <summary><svg class="i"><use href="#key"/></svg>Optional: let Claude read free-form phrasing (bring your own key)</summary>
+            <label class="ai-toggle"><input type="checkbox" id="ai-on"> Turn on AI parsing for the text box</label>
+            <div class="ai-row"><input id="api-key" type="password" placeholder="Your Anthropic API key (sk-ant-…)" autocomplete="off" disabled><button class="btn" id="ai-narr" disabled>Rewrite board note with Claude</button></div>
+            <p>Off by default. The key stays in this tab and goes only to api.anthropic.com. Claude may only return driver changes as JSON, never dollar results. Every item is schema-, range- and quote-checked, and nothing is applied until you approve it. Claude may reword the board note, but not add a number; the check below flags it if it does. If a check fails, the page keeps the deterministic version.</p>
+            <details class="audit" id="audit-wrap" hidden>
+              <summary style="font-size:12.5px;color:var(--muted);cursor:pointer">How the AI was checked</summary>
+              <div id="audit"></div>
+            </details>
+          </details>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#layers"/></svg></span>Driver bridge <span class="right">base → scenario, FY27</span></h3>
+            <div class="wf-head">
+              <div class="seg" id="wf-metric"><button data-v="ebitda" aria-pressed="true">Annual EBITDA</button><button data-v="end" aria-pressed="false">Ending ARR</button></div>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="wf" role="img" aria-label="Driver bridge waterfall"></svg></div>
+            <div class="legend"><span><i style="background:#c7d2fe"></i>Base</span><span><i style="background:#16a34a"></i>Favorable</span><span><i style="background:#dc2626"></i>Unfavorable</span><span><i style="background:#4338ca"></i>Scenario</span></div>
+            <div class="wf-tie" id="wf-tie"></div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#scale"/></svg></span>Driver levers <span class="right">manual, applied live</span></h3>
+            <div class="levers" id="levers"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#list"/></svg></span>12-month rolling forecast · FY2027 <span class="right" id="tbl-sub">Base case vs. active scenario</span></h3>
+        <div class="tbl-tools">
+          <div class="seg" id="view"><button data-v="both" aria-pressed="true">Annual + monthly</button><button data-v="fy" aria-pressed="false">Annual only</button></div>
+          <div class="seg" id="delta-mode"><button data-v="all" aria-pressed="true">Show Δ</button><button data-v="none" aria-pressed="false">Hide Δ</button></div>
+          <div class="io">
+            <button class="btn" id="csv"><svg class="i"><use href="#download"/></svg>Export CSV</button>
+            <button class="btn" id="reset"><svg class="i"><use href="#refresh"/></svg>Reset to base case</button>
+          </div>
+        </div>
+        <div class="scroll-x"><table class="fc" id="fc"></table></div>
+        <p class="note">Δ = scenario − base. Green is favorable to the business, red is unfavorable (a cost increase is red). ARR rows are in $; ratios show Δ in points. Runway shows "CF+" when the business is cash-flow positive. Click any cited number in the board note to jump to its cell.</p>
+      </div>
+
+      <div class="notes-grid" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#pen"/></svg></span>Executive variance notes <span class="seg tabs" id="narr-view"><button data-v="draft" aria-pressed="true">Draft</button><button data-v="ai" aria-pressed="false" disabled>AI rewrite</button></span></h3>
+          <div class="notes" id="notes"></div>
+          <div class="check" id="numcheck"></div>
+          <div class="citebox" id="citebox">Click a dotted number to see the model cell it comes from and the reconciliation.</div>
+          <div class="io" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" id="copy" style="padding:8px 12px;font-size:13px"><svg class="i"><use href="#check"/></svg>Copy</button>
+            <button class="btn" id="dl-md" style="padding:8px 12px;font-size:13px"><svg class="i"><use href="#download"/></svg>Download .md</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Citation ledger <span class="right" id="ledger-n"></span></h3>
+          <p style="margin-bottom:8px">Every figure in the note, the model value behind it, and whether they reconcile.</p>
+          <div class="scroll-x"><table class="t br" id="ledger"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Four steps, and a person approves the second.</h2>
+      <p class="sub">The copilot proposes. The model computes. The check confirms.</p>
+      <div class="flow">
+        <div><span class="n">1</span><b>Read</b>Plain English becomes a list of driver changes: driver, operation, value, period.</div>
+        <div><span class="n">2</span><b>Review &amp; apply</b>You see the proposed driver diff, can edit values and periods, and choose what to apply.</div>
+        <div><span class="n">3</span><b>Recompute</b>The engine rolls ARR forward month by month and rebuilds the P&amp;L, cash and runway.</div>
+        <div><span class="n">4</span><b>Explain &amp; check</b>The bridge walks base to scenario. Every number in the note is traced to a cell.</div>
+      </div>
+      <div class="grid3" style="margin-top:16px">
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#flag"/></svg></span>Bridge order is fixed</h3><p>Driver groups are switched on one at a time in a set order: new ARR, acquisition, expansion, churn, price, COGS, then R&amp;D, S&amp;M and G&amp;A. Because each step is measured from the one before, the bars always add up to the scenario.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#clock"/></svg></span>Timing matters</h3><p>A churn increase in Q2 costs more than the same increase in Q4, because lost ARR stops earning revenue for more months. Periods are part of every driver change.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Payback ties spend to growth</h3><p>"Accelerate paid acquisition +20% with 14-month payback" raises S&amp;M spend and adds the new ARR that spend buys at a 14-month CAC payback, after gross margin.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">All figures are computed in the browser by the script on this page. The optional AI never returns a result, only driver changes or reworded text.</p>
+      <div class="grid2">
+        <div class="card"><h3>ARR roll-forward</h3>
+<div class="formula"><b>Ending ARR</b>    = Beginning + New + Expansion − Churned
+<b>Expansion</b>      = Beginning × monthly expansion rate
+<b>Churned</b>        = Beginning × monthly churn rate
+<b>NRR (month)</b>    = (Beginning + Expansion − Churned) / Beginning
+<b>NRR (FY)</b>       = (Jan Beginning + Σ Expansion − Σ Churned) / Jan Beginning
+bps changes are annualized: monthly rate += bps / 10,000 / 12</div></div>
+        <div class="card"><h3>P&amp;L</h3>
+<div class="formula"><b>Subscription</b>   = (Beginning ARR + Ending ARR) / 2 / 12
+<b>Revenue</b>        = Subscription + usage (5% of subscription) + services
+<b>COGS</b>           = Revenue × (hosting 15% + support 5%)
+<b>Dept cost</b>      = headcount × monthly fully loaded cost + programs
+<b>EBITDA</b>         = Revenue − COGS − (R&amp;D + S&amp;M + G&amp;A)</div></div>
+        <div class="card"><h3>Cash, runway, acquisition</h3>
+<div class="formula"><b>Ending cash</b>    = Prior cash + EBITDA − capex (1.5% of revenue)
+<b>Runway</b>         = Cash / average monthly net burn, last 3 months
+                  ("CF+" if cash-flow positive)
+<b>Paid acq. ARR</b>  = Δ spend × 12 / (payback months × base gross margin)
+<b>Hiring delay</b>   = planned hires in window start N months later</div></div>
+        <div class="card"><h3>Checks</h3>
+<div class="formula"><b>Bridge</b>   base + Σ driver steps + residual = scenario, residual = 0
+<b>Parser</b>   driver in dictionary · op allowed · value in range ·
+           period in FY27 · quote is text from your request
+<b>Numbers</b>  every figure in the note must sit in a citation, and
+           each citation must equal its model cell (after rounding)
+<b>Fail</b>     flagged, never silently fixed; AI text falls back to draft</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">It is a planning model for a demo, not a substitute for the real forecast file.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Synthetic data.</b> Lumen Analytics is fictional. The drivers are simplified: one churn rate, one expansion rate, flat fully loaded costs.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Offline parser is literal.</b> It handles common phrasings. Anything it can't map is shown as "couldn't map", not guessed. Dollar-amount requests are declined because drivers are rates.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Cash is a proxy.</b> Cash moves with EBITDA less capex. No working capital, billings timing, deferred revenue or taxes.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>The number check checks numbers.</b> It proves each figure matches the model. It can't tell whether a scenario assumption is realistic.</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="family">
+      <a href="https://ziyuli23.github.io/evm-dashboard/"><svg class="i"><use href="#gauge"/></svg>Earned Value</a>
+      <a href="https://ziyuli23.github.io/schedule-risk/"><svg class="i"><use href="#dice"/></svg>Schedule Risk</a>
+      <a href="https://ziyuli23.github.io/variance-notes/"><svg class="i"><use href="#pen"/></svg>Variance Notes</a>
+      <a href="https://ziyuli23.github.io/kitchen-table-finance/"><svg class="i"><use href="#home"/></svg>Kitchen-Table Finance</a>
+      <a href="https://ziyuli23.github.io/hydrogen-lcoh/"><svg class="i"><use href="#drop"/></svg>Cost of Hydrogen</a>
+      <a href="/forecast-copilot/" aria-current="page"><svg class="i"><use href="#chart"/></svg>Forecast Copilot</a>
+      <a href="/inference-margin/"><svg class="i"><use href="#bolt"/></svg>Inference Margin</a>
+      <a href="/accrual-detective/"><svg class="i"><use href="#check"/></svg>Accrual Detective</a>
+      <a href="/headcount-aop/"><svg class="i"><use href="#user"/></svg>Headcount &amp; AOP</a>
+    </div>
+    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+
+  <script>
+
+// ===== Forecast Copilot engine (deterministic, no DOM) =====
+const FC = (() => {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const N = 12;
+  const P = {
+    company: 'Lumen Analytics', year: 2027, openingARR: 48_000_000, openingCash: 24_000_000,
+    newARR: [820e3, 860e3, 980e3, 900e3, 940e3, 1050e3, 880e3, 920e3, 1100e3, 980e3, 1020e3, 1200e3],
+    expRate: 0.0095, churnRate: 0.0070,
+    usagePct: 0.05, services: 90e3,
+    hostingPct: 0.15, supportPct: 0.05,
+    dept: {
+      rd: { label: 'R&D', base: 72, cost: 18500, hires: [0,0,0,2,2,0,0,2,2,0,0,0] },
+      sm: { label: 'S&M', base: 58, cost: 15000, hires: [0,1,1,0,1,1,0,1,1,0,1,0] },
+      ga: { label: 'G&A', base: 22, cost: 14000, hires: [0,0,1,0,0,1,0,0,1,0,0,0] },
+    },
+    programs: { rd: 160e3, sm: 560e3, ga: 170e3 },
+    acqShare: 0.60,      // share of S&M program spend that is paid acquisition (tied to new ARR)
+    capexPct: 0.015,
+  };
+
+  // ---------- driver dictionary ----------
+  const DRIVERS = {
+    churn:        { label: 'Gross churn', unit: 'bps', kind: 'rate', min: -300, max: 600, hint: 'annualized bps added to the monthly churn rate (÷12)' },
+    nrr:          { label: 'Net revenue retention', unit: 'bps', kind: 'rate', min: -1500, max: 1500, hint: 'annualized bps; negative = lower NRR, modeled through expansion' },
+    expansion:    { label: 'Expansion', unit: 'pct', kind: 'rate', min: -80, max: 150, hint: '% change in expansion ARR' },
+    new_arr:      { label: 'New ARR', unit: 'pct', kind: 'rate', min: -80, max: 150, hint: '% change in new-logo ARR' },
+    acquisition:  { label: 'Paid acquisition', unit: 'pct', kind: 'spend', min: -80, max: 150, hint: '% change in paid acquisition spend; new ARR follows at the stated payback' },
+    hosting_cogs: { label: 'Hosting COGS', unit: 'bps', kind: 'rate', min: -1000, max: 1000, hint: 'bps of revenue added to hosting COGS %' },
+    price:        { label: 'Price', unit: 'pct', kind: 'rate', min: -30, max: 30, hint: '% price change on subscription ARR from the start month' },
+    rd_hiring:    { label: 'R&D hiring', unit: 'mixed', kind: 'hiring', min: -12, max: 30 },
+    sm_hiring:    { label: 'S&M hiring', unit: 'mixed', kind: 'hiring', min: -12, max: 30 },
+    ga_hiring:    { label: 'G&A hiring', unit: 'mixed', kind: 'hiring', min: -12, max: 30 },
+    rd_opex:      { label: 'R&D non-payroll spend', unit: 'pct', kind: 'spend', min: -80, max: 150 },
+    sm_opex:      { label: 'S&M non-payroll spend', unit: 'pct', kind: 'spend', min: -80, max: 150 },
+    ga_opex:      { label: 'G&A non-payroll spend', unit: 'pct', kind: 'spend', min: -80, max: 150 },
+    opex:         { label: 'All non-payroll opex', unit: 'pct', kind: 'spend', min: -80, max: 150 },
+  };
+  const OPS = ['delta', 'delta_pct', 'set', 'delay_months', 'freeze', 'add_heads'];
+  const GROUPS = [
+    { id: 'new', label: 'New ARR', drivers: ['new_arr'] },
+    { id: 'acq', label: 'Paid acquisition', drivers: ['acquisition'] },
+    { id: 'exp', label: 'Expansion / NRR', drivers: ['expansion', 'nrr'] },
+    { id: 'churn', label: 'Churn', drivers: ['churn'] },
+    { id: 'price', label: 'Price', drivers: ['price'] },
+    { id: 'cogs', label: 'Hosting COGS', drivers: ['hosting_cogs'] },
+    { id: 'rd', label: 'R&D hiring & spend', drivers: ['rd_hiring', 'rd_opex'] },
+    { id: 'sm', label: 'S&M hiring & spend', drivers: ['sm_hiring', 'sm_opex'] },
+    { id: 'ga', label: 'G&A hiring & spend', drivers: ['ga_hiring', 'ga_opex'] },
+    { id: 'opex', label: 'All non-payroll opex', drivers: ['opex'] },
+  ];
+
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const sum = a => a.reduce((s, x) => s + x, 0);
+
+  // ---------- validation (schema-lite) ----------
+  function validateShock(s, prompt) {
+    const errs = [];
+    if (!s || typeof s !== 'object') return ['not an object'];
+    const d = DRIVERS[s.driver];
+    if (!d) errs.push('unknown driver "' + s.driver + '"');
+    if (!OPS.includes(s.op)) errs.push('unknown op "' + s.op + '"');
+    if (d && s.op) {
+      if (d.kind !== 'hiring' && ['delay_months', 'freeze', 'add_heads'].includes(s.op)) errs.push(s.op + ' only applies to hiring drivers');
+      if (d.kind === 'hiring' && ['delta', 'delta_pct', 'set'].includes(s.op)) errs.push(s.op + ' does not apply to hiring drivers');
+      if (s.op === 'delta_pct' && d.unit === 'bps' && s.driver !== 'hosting_cogs') errs.push('delta_pct does not apply to ' + s.driver);
+    }
+    const st = s.start ?? 0, en = s.end ?? 11;
+    if (!Number.isInteger(st) || !Number.isInteger(en) || st < 0 || en > 11 || st > en) errs.push('period out of range');
+    if (s.op !== 'freeze') {
+      if (typeof s.value !== 'number' || !isFinite(s.value)) errs.push('value must be a number');
+      else if (d) {
+        if (s.op === 'delay_months' && (s.value < 1 || s.value > 12 || !Number.isInteger(s.value))) errs.push('delay must be 1–12 whole months');
+        else if (s.op === 'add_heads' && (Math.abs(s.value) > 50 || s.value === 0)) errs.push('headcount change must be ±1–50');
+        else if (s.op === 'set' && s.driver === 'churn' && (s.value < 0 || s.value > 10)) errs.push('monthly churn must be 0–10%');
+        else if (s.op === 'set' && s.driver === 'nrr' && (s.value < 50 || s.value > 200)) errs.push('NRR must be 50–200%');
+        else if (['delta', 'delta_pct'].includes(s.op) && (s.value < d.min || s.value > d.max)) errs.push('value ' + s.value + ' outside ' + d.min + '…' + d.max + ' for ' + s.driver);
+      }
+    }
+    if (s.payback != null && (typeof s.payback !== 'number' || s.payback < 3 || s.payback > 60)) errs.push('payback must be 3–60 months');
+    const nq = x => String(x).toLowerCase().replace(/[−–—]/g, '-').replace(/[’]/g, "'").replace(/\s+/g, ' ');
+    if (prompt != null && s.quote != null && !nq(prompt).includes(nq(s.quote))) errs.push('quote is not in the prompt');
+    return errs;
+  }
+
+  // ---------- hiring ----------
+  function hirePlan(dept, shocks) {
+    const base = P.dept[dept].hires;
+    let hires = base.slice();
+    const mine = shocks.filter(s => s.driver === dept + '_hiring');
+    // 1) delays: move planned hires in the window later
+    for (const s of mine.filter(s => s.op === 'delay_months')) {
+      const st = s.start ?? 0, en = s.end ?? 11, out = hires.slice();
+      for (let m = st; m <= en; m++) if (hires[m]) { out[m] -= hires[m]; const t = m + s.value; if (t < N) out[t] += hires[m]; }
+      hires = out;
+    }
+    // 2) freeze: cancel planned hires from start
+    for (const s of mine.filter(s => s.op === 'freeze')) { const st = s.start ?? 0; for (let m = st; m < N; m++) hires[m] = Math.min(hires[m], 0); }
+    // 3) add / remove heads
+    for (const s of mine.filter(s => s.op === 'add_heads')) { const st = s.start ?? 0; hires[st] += s.value; }
+    const hc = [], hcBase = [];
+    let a = P.dept[dept].base, b = P.dept[dept].base;
+    for (let m = 0; m < N; m++) { a += hires[m]; b += base[m]; hc.push(a); hcBase.push(b); }
+    return { hires, hc, hcBase };
+  }
+
+  // ---------- core forecast ----------
+  function run(shocks = []) {
+    shocks = shocks.filter(s => validateShock(s).length === 0);
+    const inWin = (s, m) => m >= (s.start ?? 0) && m <= (s.end ?? 11);
+    const plans = { rd: hirePlan('rd', shocks), sm: hirePlan('sm', shocks), ga: hirePlan('ga', shocks) };
+    const baseGM = 1 - P.hostingPct - P.supportPct;
+    const rows = [];
+    let beg = P.openingARR, cash = P.openingCash, priceFactor = 1;
+    let baseArr = P.openingARR; // ARR without price changes, for churn/expansion base
+    for (let m = 0; m < N; m++) {
+      // price: permanent from its start month
+      for (const s of shocks.filter(s => s.driver === 'price' && s.op === 'delta_pct')) if (m === (s.start ?? 0)) priceFactor *= 1 + s.value / 100;
+      let churnRate = P.churnRate, expRate = P.expRate;
+      for (const s of shocks.filter(s => s.driver === 'churn' && inWin(s, m))) {
+        if (s.op === 'delta') churnRate += s.value / 10000 / 12;
+        else if (s.op === 'set') churnRate = s.value / 100;
+      }
+      for (const s of shocks.filter(s => s.driver === 'expansion' && s.op === 'delta_pct' && inWin(s, m))) expRate *= 1 + s.value / 100;
+      for (const s of shocks.filter(s => s.driver === 'nrr' && inWin(s, m))) {
+        if (s.op === 'delta') expRate += s.value / 10000 / 12;
+        else if (s.op === 'set') expRate = churnRate + (s.value / 100 - 1) / 12; // NRR = 1 + 12 × (expansion − churn)
+      }
+      churnRate = Math.max(0, churnRate);
+
+      let newArr = P.newARR[m];
+      for (const s of shocks.filter(s => s.driver === 'new_arr' && s.op === 'delta_pct' && inWin(s, m))) newArr *= 1 + s.value / 100;
+
+      // paid acquisition: spend changes, new ARR responds at the stated payback
+      let acqDeltaSpend = 0;
+      for (const s of shocks.filter(s => s.driver === 'acquisition' && s.op === 'delta_pct' && inWin(s, m))) {
+        const dSpend = P.programs.sm * P.acqShare * s.value / 100;
+        acqDeltaSpend += dSpend;
+        const pb = s.payback ?? (s.value >= 0 ? 18 : 18);
+        // payback months = spend / monthly gross profit of the ARR it buys
+        newArr += dSpend * 12 / (pb * baseGM);
+      }
+      newArr = Math.max(0, newArr) * priceFactor;
+      const expansion = Math.max(0, beg * expRate);
+      const churn = beg * churnRate;
+      const end = beg + newArr + expansion - churn;
+
+      const subscription = (beg + end) / 2 / 12;
+      const usage = subscription * P.usagePct;
+      const revenue = subscription + usage + P.services;
+
+      let hostingPct = P.hostingPct;
+      for (const s of shocks.filter(s => s.driver === 'hosting_cogs' && s.op === 'delta' && inWin(s, m))) hostingPct += s.value / 10000;
+      for (const s of shocks.filter(s => s.driver === 'hosting_cogs' && s.op === 'delta_pct' && inWin(s, m))) hostingPct *= 1 + s.value / 100;
+      hostingPct = Math.max(0, hostingPct);
+      const hosting = revenue * hostingPct, support = revenue * P.supportPct, cogs = hosting + support;
+
+      const progMul = d => { let f = 1; for (const s of shocks.filter(s => (s.driver === d + '_opex' || s.driver === 'opex') && s.op === 'delta_pct' && inWin(s, m))) f *= 1 + s.value / 100; return f; };
+      const payroll = d => plans[d].hc[m] * P.dept[d].cost;
+      const rd = payroll('rd') + P.programs.rd * progMul('rd');
+      const smAcqBase = P.programs.sm * P.acqShare;
+      const sm = payroll('sm') + (P.programs.sm - smAcqBase) * progMul('sm') + Math.max(0, smAcqBase * progMul('sm') + acqDeltaSpend);
+      const ga = payroll('ga') + P.programs.ga * progMul('ga');
+      const opex = rd + sm + ga;
+      const gp = revenue - cogs;
+      const ebitda = gp - opex;
+      const capex = revenue * P.capexPct;
+      cash = cash + ebitda - capex;
+      rows.push({
+        m, beg, newArr, expansion, churn, end,
+        nrr: (beg + expansion - churn) / beg,
+        grr: (beg - churn) / beg,
+        subscription, usage, services: P.services, revenue, hosting, support, cogs, gp, gm: gp / revenue,
+        rd, sm, ga, opex, ebitda, ebitdaM: ebitda / revenue, capex, cash,
+        hc: { rd: plans.rd.hc[m], sm: plans.sm.hc[m], ga: plans.ga.hc[m] },
+        churnRate, expRate,
+      });
+      beg = end;
+    }
+    // runway: cash / average monthly net burn over the last 3 forecast months (null = cash-flow positive)
+    for (let m = 0; m < N; m++) {
+      const from = Math.max(0, m - 2); const flows = [];
+      for (let k = from; k <= m; k++) flows.push(rows[k].ebitda - rows[k].capex);
+      const avg = sum(flows) / flows.length;
+      rows[m].runway = avg < -0.001 * rows[m].cash ? rows[m].cash / -avg : null;
+    }
+    const ann = annual(rows);
+    return { rows, annual: ann, plans };
+  }
+
+  function annual(rows) {
+    const last = rows[N - 1], first = rows[0];
+    const revenue = sum(rows.map(r => r.revenue)), cogs = sum(rows.map(r => r.cogs));
+    const opex = sum(rows.map(r => r.opex)), ebitda = sum(rows.map(r => r.ebitda));
+    const flows = rows.slice(-3).map(r => r.ebitda - r.capex); const avg = sum(flows) / 3;
+    return {
+      beg: first.beg, newArr: sum(rows.map(r => r.newArr)), expansion: sum(rows.map(r => r.expansion)), churn: sum(rows.map(r => r.churn)), end: last.end,
+      nrr: (first.beg + sum(rows.map(r => r.expansion)) - sum(rows.map(r => r.churn))) / first.beg,
+      grr: (first.beg - sum(rows.map(r => r.churn))) / first.beg,
+      revenue, hosting: sum(rows.map(r => r.hosting)), support: sum(rows.map(r => r.support)), cogs, gp: revenue - cogs, gm: (revenue - cogs) / revenue,
+      rd: sum(rows.map(r => r.rd)), sm: sum(rows.map(r => r.sm)), ga: sum(rows.map(r => r.ga)), opex, ebitda, ebitdaM: ebitda / revenue,
+      capex: sum(rows.map(r => r.capex)), cash: last.cash, runway: avg < -0.001 * last.cash ? last.cash / -avg : null,
+    };
+  }
+
+  // ---------- line items (table definition) ----------
+  const LINES = [
+    { id: 'beg', label: 'Beginning ARR', kind: 'arr', agg: 'first', good: 1 },
+    { id: 'newArr', label: 'New ARR', kind: 'arr', agg: 'sum', good: 1 },
+    { id: 'expansion', label: 'Expansion ARR', kind: 'arr', agg: 'sum', good: 1 },
+    { id: 'churn', label: 'Churned ARR', kind: 'arr', agg: 'sum', good: -1, neg: true },
+    { id: 'end', label: 'Ending ARR', kind: 'arr', agg: 'last', good: 1, total: true },
+    { id: 'nrr', label: 'NRR %', kind: 'ratio', agg: 'annual', good: 1, pts: true },
+    { id: 'revenue', label: 'Recognized Revenue', kind: 'flow', agg: 'sum', good: 1, total: true },
+    { id: 'cogs', label: 'COGS / Hosting & Support', kind: 'flow', agg: 'sum', good: -1 },
+    { id: 'gm', label: 'Gross Margin %', kind: 'ratio', agg: 'annual', good: 1, pts: true },
+    { id: 'rd', label: 'R&D', kind: 'flow', agg: 'sum', good: -1 },
+    { id: 'sm', label: 'S&M', kind: 'flow', agg: 'sum', good: -1 },
+    { id: 'ga', label: 'G&A', kind: 'flow', agg: 'sum', good: -1 },
+    { id: 'opex', label: 'Total OpEx', kind: 'flow', agg: 'sum', good: -1, total: true },
+    { id: 'ebitda', label: 'EBITDA', kind: 'flow', agg: 'sum', good: 1, total: true },
+    { id: 'ebitdaM', label: 'EBITDA Margin %', kind: 'ratio', agg: 'annual', good: 1, pts: true },
+    { id: 'cash', label: 'Ending Cash', kind: 'arr', agg: 'last', good: 1 },
+    { id: 'runway', label: 'Runway (months)', kind: 'runway', agg: 'last', good: 1 },
+  ];
+  // column key: 'fy' or 0..11
+  function cellValue(res, lineId, col) {
+    if (col === 'fy') return res.annual[lineId];
+    return res.rows[col][lineId];
+  }
+
+  // ---------- driver bridge: ordered substitution, ties by construction ----------
+  function bridge(shocks, metric = 'ebitda') {
+    const pick = res => metric === 'end' ? res.annual.end : res.annual.ebitda;
+    const base = run([]), scen = run(shocks);
+    const active = GROUPS.filter(g => shocks.some(s => g.drivers.includes(s.driver)));
+    let applied = [], prev = pick(base);
+    const steps = [];
+    for (const g of active) {
+      applied = applied.concat(shocks.filter(s => g.drivers.includes(s.driver)));
+      const v = pick(run(applied));
+      steps.push({ id: g.id, label: g.label, impact: v - prev, level: v });
+      prev = v;
+    }
+    const start = pick(base), end = pick(scen);
+    const residual = end - (start + sum(steps.map(s => s.impact)));
+    return { metric, start, end, steps, residual, delta: end - start };
+  }
+
+  // ---------- formatting ----------
+  const money = (n, d) => {
+    if (n == null || !isFinite(n)) return 'n/a';
+    const a = Math.abs(n), s = n < 0 ? '−$' : '$';
+    if (a >= 1e6) return s + (a / 1e6).toFixed(d ?? (a >= 1e8 ? 1 : 2)) + 'M';
+    if (a >= 1e3) return s + Math.round(a / 1e3) + 'K';
+    return s + Math.round(a);
+  };
+  const moneyK = n => { if (n == null) return 'n/a'; const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? '$' + (a / 1e6).toFixed(2) + 'M' : '$' + Math.round(a / 1e3) + 'K'); };
+  const pct1 = p => (p * 100).toFixed(1).replace('-', '−') + '%';
+  const signedMoney = n => (n > 0 ? '+' : n < 0 ? '−' : '') + money(Math.abs(n));
+  const pts = d => (d > 0 ? '+' : d < 0 ? '−' : '') + (Math.abs(d) * 100).toFixed(1) + ' pts';
+  function fmtLine(line, v) {
+    if (line.kind === 'ratio') return v == null ? 'n/a' : pct1(v);
+    if (line.kind === 'runway') return v == null ? 'CF+' : v.toFixed(1) + ' mo';
+    return moneyK(line.neg ? -v : v);
+  }
+  function periodLabel(s) {
+    const st = s.start ?? 0, en = s.end ?? 11;
+    if (st === 0 && en === 11) return 'FY' + P.year;
+    const q = m => Math.floor(m / 3), isQ = st % 3 === 0 && en % 3 === 2;
+    if (isQ) return q(st) === q(en) ? 'Q' + (q(st) + 1) : 'Q' + (q(st) + 1) + '–Q' + (q(en) + 1);
+    return st === en ? MONTHS[st] : MONTHS[st] + '–' + MONTHS[en];
+  }
+  const deptName = d => ({ rd: 'R&D', sm: 'S&M', ga: 'G&A' })[d];
+  function shockLabel(s) {
+    const d = DRIVERS[s.driver], per = periodLabel(s);
+    const bps = v => (v > 0 ? '+' : '−') + Math.abs(v) + ' bps';
+    const pc = v => (v > 0 ? '+' : '−') + Math.abs(+v.toFixed(1)) + '%';
+    if (d.kind === 'hiring') {
+      const dn = deptName(s.driver.slice(0, 2));
+      if (s.op === 'delay_months') return 'Delay ' + dn + ' planned hires by ' + s.value + ' month' + (s.value > 1 ? 's' : '') + (per.startsWith('FY') ? '' : ' (' + per + ')');
+      if (s.op === 'freeze') return 'Freeze ' + dn + ' hiring from ' + MONTHS[s.start ?? 0];
+      return (s.value > 0 ? 'Add ' : 'Cut ') + Math.abs(s.value) + ' ' + dn + ' head' + (Math.abs(s.value) > 1 ? 's' : '') + ' from ' + MONTHS[s.start ?? 0];
+    }
+    let what;
+    if (s.op === 'set') what = d.label + ' set to ' + s.value + '% ' + (s.driver === 'churn' ? 'per month' : '');
+    else if (s.op === 'delta_pct') what = d.label + ' ' + pc(s.value) + (d.unit === 'bps' ? ' (relative)' : '');
+    else if (d.unit === 'bps') what = d.label + ' ' + bps(s.value);
+    else what = d.label + ' ' + pc(s.value);
+    if (s.driver === 'acquisition' && s.payback) what += ' at ' + s.payback + '-month payback';
+    if (s.driver === 'hosting_cogs' && s.value < 0) what = 'Hosting COGS ' + (s.op === 'delta_pct' ? pc(s.value) + ' relative' : bps(s.value)) + ' (optimization)';
+    return what + ' · ' + per;
+  }
+
+  return { MONTHS, N, P, DRIVERS, OPS, GROUPS, LINES, run, bridge, validateShock, cellValue, money, moneyK, pct1, signedMoney, pts, fmtLine, periodLabel, shockLabel, clone };
+})();
+
+
+
+
+// ===== Deterministic plain-English scenario parser (offline) =====
+const FP = (() => {
+  const MON = { jan:0, january:0, feb:1, february:1, mar:2, march:2, apr:3, april:3, may:4, jun:5, june:5, jul:6, july:6, aug:7, august:7, sep:8, sept:8, september:8, oct:9, october:9, nov:10, november:10, dec:11, december:11 };
+  const WORDS = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, a:1, an:1 };
+  const NUMW = '(\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|an?)';
+  const wnum = s => s == null ? null : (WORDS[s.toLowerCase()] ?? parseFloat(s));
+
+  const norm = t => String(t || '').replace(/[−–—]/g, m => m === '−' ? '-' : '-').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
+
+  function splitClauses(text) {
+    const t = norm(text);
+    // split on ; , and "and"/"then"/"plus"/"with" when followed by a new action (not "with 14-month payback")
+    const parts = t.split(/\s*(?:;|,(?!\d)|\band\b(?!\s+(?:a|the)?\s*\d+-month)|\bthen\b|\bplus\b)\s*/i).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      // "with 14-month payback" stays attached to previous clause
+      if (/^with\b/i.test(p) && out.length) out[out.length - 1] += ' ' + p; else out.push(p);
+    }
+    return out;
+  }
+
+  function period(c) {
+    const s = c.toLowerCase();
+    let m;
+    if ((m = s.match(/\bq([1-4])\s*(?:-|to|through|thru)\s*q([1-4])\b/))) { const a = +m[1], b = +m[2]; if (a <= b) return { start: (a - 1) * 3, end: b * 3 - 1, label: 'Q' + a + '–Q' + b }; }
+    if ((m = s.match(/\b(?:in|during|for)\s+(?:the\s+)?(?:first|1st)\s+half\b|\bh1\b/))) return { start: 0, end: 5, label: 'H1' };
+    if ((m = s.match(/\b(?:second|2nd)\s+half\b|\bh2\b/))) return { start: 6, end: 11, label: 'H2' };
+    if ((m = s.match(/\b(?:from|starting(?: in)?|beginning(?: in)?|since)\s+q([1-4])\b/))) { const a = +m[1]; return { start: (a - 1) * 3, end: 11, label: 'Q' + a + ' onward' }; }
+    if ((m = s.match(/\bq([1-4])\b/))) { const a = +m[1]; return { start: (a - 1) * 3, end: a * 3 - 1, label: 'Q' + a }; }
+    const MN = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+    if ((m = s.match(new RegExp('\\b' + MN + '\\s*(?:-|to|through|thru)\\s*' + MN + '\\b')))) { const a = MON[m[1]], b = MON[m[2]]; if (a <= b) return { start: a, end: b }; }
+    if ((m = s.match(new RegExp('\\b(?:from|starting(?: in)?|beginning(?: in)?|after|since)\\s+' + MN + '\\b')))) return { start: MON[m[1]], end: 11 };
+    if ((m = s.match(new RegExp('\\b(?:in|during|for)\\s+' + MN + '\\b')))) return { start: MON[m[1]], end: MON[m[1]] };
+    if ((m = s.match(/\b(?:from|starting|beginning)\s+(?:next|the next)\s+quarter\b/))) return { start: 3, end: 11 };
+    return { start: 0, end: 11 };
+  }
+
+  const UP = /\b(increase[sd]?|increasing|rise[sn]?|rising|up|higher|grow[s]?|raise[sd]?|add(?:ed|itional)?|worse[n]?|jump|spike|accelerat\w*|more|plus|expand\w*)\b|\+\s*\d/;
+  const DOWN = /\b(decrease[sd]?|declin\w*|fall[s]?|falling|drop[s]?|down|lower|reduce[sd]?|reduction|cut[s]?|cutting|save[sd]?|saving[s]?|fewer|less|optimi[sz]\w*|improv\w*|trim\w*|compress\w*)\b|-\s*\d/;
+
+  function magnitude(c) {
+    // returns {value, unit: 'bps'|'pct'|'pts'|'pp', signed: bool} from text
+    let m;
+    if ((m = c.match(/([+-]?)\s*(\d+(?:\.\d+)?)\s*(?:bps|bp\b|basis points?)/i))) return { value: +m[2], unit: 'bps', sign: m[1] };
+    if ((m = c.match(/([+-]?)\s*(\d+(?:\.\d+)?)\s*(?:percentage points?|pts?\b|pp\b|points?\b)/i))) return { value: +m[2] * 100, unit: 'bps', sign: m[1], pts: true };
+    if ((m = c.match(/([+-]?)\s*(\d+(?:\.\d+)?)\s*(?:%|percent)/i))) return { value: +m[2], unit: 'pct', sign: m[1] };
+    return null;
+  }
+
+  function dept(c) {
+    if (/\b(r&d|r & d|rnd|engineering|engineers?|research)\b/i.test(c)) return 'rd';
+    if (/\b(g&a|g & a|general (?:and|&) admin\w*|finance|admin\w*|back office|hr)\b/i.test(c)) return 'ga';
+    if (/\b(s&m|s & m|sales|marketing|account executives?|aes?|gtm|go-to-market)\b/i.test(c)) return 'sm';
+    return null;
+  }
+
+  function parseClause(raw) {
+    const c = raw.trim(); const lc = c.toLowerCase();
+    const per = period(c);
+    const mag = magnitude(c);
+    const up = UP.test(lc.replace(/\bwith\b.*$/, '')) , down = DOWN.test(lc);
+    const mk = (o, note) => ({ ...o, start: o.start ?? per.start, end: o.end ?? per.end, quote: c, note });
+    const signed = (v) => mag && mag.sign === '-' ? -v : mag && mag.sign === '+' ? v : down && !up ? -v : v;
+
+    // ---- hiring ----
+    const hiringWord = /\b(hir(?:e|es|ing)|headcount|heads?|fte|staff|roles?|positions?|recruit\w*)\b/.test(lc);
+    if (/\b(freeze|freezing|frozen|halt|pause|stop)\b/.test(lc) && (hiringWord || /\bhiring\b/.test(lc))) {
+      const d = dept(lc);
+      const st = per.start;
+      if (!d) return { shocks: ['rd', 'sm', 'ga'].map(x => mk({ driver: x + '_hiring', op: 'freeze', start: st, end: 11 })), note: 'Hiring freeze applied to R&D, S&M and G&A.' };
+      return { shocks: [mk({ driver: d + '_hiring', op: 'freeze', start: st, end: 11 })] };
+    }
+    if (hiringWord && /\b(delay|delays|delayed|push|pushed|postpone[d]?|slip|slipped|defer|deferred)\b/.test(lc)) {
+      let months = null, m;
+      if ((m = lc.match(new RegExp('\\b(?:by|for)\\s+' + NUMW + '\\s+quarters?\\b')))) months = wnum(m[1]) * 3;
+      else if ((m = lc.match(new RegExp('\\b(?:by|for)\\s+' + NUMW + '\\s+months?\\b')))) months = wnum(m[1]);
+      else if (/\b(?:by|for)\s+(?:a|one)\s+quarter\b/.test(lc)) months = 3;
+      else if (/\b(?:by|for)\s+(?:a|one)\s+month\b/.test(lc)) months = 1;
+      else if ((m = lc.match(new RegExp('\\b' + NUMW + '\\s+quarters?\\b(?!.*hires)'))) && !/q[1-4]/.test(lc)) months = wnum(m[1]) * 3;
+      if (months == null) return { unmapped: c, reason: 'Found a hiring delay but no length (e.g., "by 1 quarter").' };
+      const d = dept(lc);
+      const hm = lc.match(new RegExp(NUMW + '\\s+(?:[\\w&]+\\s+){0,2}?(?:hires|heads|roles|positions|fte)'));
+      const count = hm ? wnum(hm[1]) : null;
+      const list = d ? [d] : ['rd', 'sm', 'ga'];
+      const shocks = list.map(x => mk({ driver: x + '_hiring', op: 'delay_months', value: Math.round(months) }));
+      const notes = [];
+      if (!d) notes.push('No department named, so the delay applies to all planned hires.');
+      if (count != null) {
+        const pl = FC.P.dept; const planned = list.reduce((s, x) => s + pl[x].hires.slice(per.start, per.end + 1).reduce((a, b) => a + b, 0), 0);
+        if (count !== planned) notes.push('Modeled as delaying all ' + planned + ' planned ' + (d ? { rd: 'R&D', sm: 'S&M', ga: 'G&A' }[d] : '') + ' hires in the window (the request mentions ' + count + ').');
+      }
+      return { shocks, note: notes.join(' ') };
+    }
+    if (hiringWord && mag == null) {
+      const hm = lc.match(new RegExp('([+-]?)\\s*' + NUMW + '\\s+(?:[\\w&]+\\s+){0,2}?(?:hires|heads|roles|positions|fte|people|engineers)'));
+      if (hm) {
+        let n = wnum(hm[2]); if (hm[1] === '-' || (down && !up)) n = -n;
+        const d = dept(lc);
+        if (!d) return { unmapped: c, reason: 'Headcount change without a department (R&D, S&M or G&A).' };
+        return { shocks: [mk({ driver: d + '_hiring', op: 'add_heads', value: n, start: per.start, end: 11 })] };
+      }
+    }
+
+    // ---- churn ----
+    if (/\bchurn/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: /\$/.test(c) ? 'Dollar amounts are not drivers here; give churn in bps or %.' : 'Churn mentioned without an amount.' };
+      const setTo = /\b(?:rises?|rising|increase[sd]?|goes|going|climbs?|jumps?|moves?|to)\s+(?:up\s+)?to\s+\d/.test(lc) && !mag.sign;
+      if (setTo && mag.unit === 'pct') {
+        const monthly = /\b(month|monthly|a month|per month|mo)\b/.test(lc);
+        return { shocks: [mk({ driver: 'churn', op: 'set', value: monthly ? mag.value : +(mag.value / 12).toFixed(3) })], note: monthly ? '' : 'Annual churn converted to a monthly rate (÷12).' };
+      }
+      let v = mag.unit === 'pct' ? mag.value * 100 : mag.value; // pct points -> bps
+      v = signed(v);
+      return { shocks: [mk({ driver: 'churn', op: 'delta', value: v })], note: mag.unit === 'pct' ? 'Percentage points read as basis points (×100).' : '' };
+    }
+
+    // ---- NRR / retention ----
+    if (/\b(nrr|ndr|net (?:revenue |dollar )?retention)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'NRR mentioned without an amount.' };
+      if (/\bto\s+\d/.test(lc) && !mag.sign && mag.unit === 'pct' && mag.value > 50) return { shocks: [mk({ driver: 'nrr', op: 'set', value: mag.value })] };
+      let v = mag.unit === 'pct' ? mag.value * 100 : mag.value;
+      v = mag.sign === '-' ? -v : mag.sign === '+' ? v : (down && !up) ? -v : (up ? v : -v);
+      return { shocks: [mk({ driver: 'nrr', op: 'delta', value: v })] };
+    }
+
+    // ---- COGS / hosting / cloud / inference ----
+    if (/\b(cogs|hosting|cloud|infrastructure|infra|inference|gpu|compute|unit cost|gross margin)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'COGS / hosting mentioned without an amount.' };
+      if (mag.unit === 'pct' && /\b(by|cut|reduce|lower|save|optimi)/.test(lc) && !/\b(bps|points?|pts|pp)\b/.test(lc) && !/\bmargin\b/.test(lc)) {
+        // relative % change in hosting cost
+        const v = signed(mag.value);
+        return { shocks: [mk({ driver: 'hosting_cogs', op: 'delta_pct', value: v })], note: 'Relative change in hosting cost.' };
+      }
+      let v = mag.unit === 'pct' ? mag.value * 100 : mag.value;
+      if (/\b(gross )?margin\b/.test(lc) && !/\bcogs\b/.test(lc)) { const mUp = /\b(improv\w*|expand\w*|higher|increase[sd]?|up|gain[s]?)\b|\+\s*\d/.test(lc), mDown = /\b(declin\w*|compress\w*|lower|decrease[sd]?|down|drop[s]?|fall[s]?|worse[n]?)\b|-\s*\d/.test(lc);
+        v = mDown && !mUp ? v : -v; } // margin up = COGS down
+      else v = mag.sign ? (mag.sign === '-' ? -v : v) : (down ? -v : up ? v : -v);
+      return { shocks: [mk({ driver: 'hosting_cogs', op: 'delta', value: v })] };
+    }
+
+    // ---- price ----
+    if (/\bpric(?:e|es|ing)\b/.test(lc) && !/\bcloud|hosting/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'Price mentioned without an amount.' };
+      return { shocks: [mk({ driver: 'price', op: 'delta_pct', value: signed(mag.value), start: per.start, end: 11 })], note: 'Price change holds from the start month through December.' };
+    }
+
+    // ---- paid acquisition ----
+    if (/\b(paid (?:acquisition|ads?|spend|media)|ad spend|acquisition spend|performance marketing|paid marketing|cac)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'Paid acquisition mentioned without an amount.' };
+      const v = mag.unit === 'bps' ? mag.value / 100 : signed(mag.value);
+      const pb = lc.match(/(\d+(?:\.\d+)?)\s*-?\s*months?\s*(?:cac\s*)?payback/);
+      const s = mk({ driver: 'acquisition', op: 'delta_pct', value: v });
+      if (pb) s.payback = +pb[1];
+      return { shocks: [s], note: pb ? '' : 'No payback given; assumes an 18-month CAC payback on the changed spend.' };
+    }
+
+    // ---- expansion ----
+    if (/\b(expansion|upsell|up-sell|cross-sell|upsells)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'Expansion mentioned without an amount.' };
+      const v = mag.unit === 'bps' ? mag.value / 100 : signed(mag.value);
+      return { shocks: [mk({ driver: 'expansion', op: 'delta_pct', value: v })] };
+    }
+
+    // ---- new ARR / growth / bookings / pipeline ----
+    if (/\b(new (?:arr|logos?|business|bookings|customers?|sales)|bookings|pipeline|logo growth|new logo|growth|top of funnel)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: 'New business / growth mentioned without an amount.' };
+      const v = mag.unit === 'bps' ? mag.value / 100 : signed(mag.value);
+      return { shocks: [mk({ driver: 'new_arr', op: 'delta_pct', value: v })] };
+    }
+
+    // ---- opex ----
+    if (/\b(opex|operating expenses?|spend|spending|costs?|budget|expenses?|program[s]?)\b/.test(lc)) {
+      if (!mag) return { unmapped: c, reason: /\$/.test(c) ? 'Dollar amounts are not used as drivers; give the change as a % so the model computes the dollars.' : 'Spend mentioned without an amount.' };
+      const d = dept(lc);
+      const v = mag.unit === 'bps' ? mag.value / 100 : signed(mag.value);
+      return { shocks: [mk({ driver: d ? d + '_opex' : 'opex', op: 'delta_pct', value: v })], note: d ? '' : 'Applies to non-payroll spend in R&D, S&M and G&A.' };
+    }
+    return { unmapped: c, reason: 'No driver I recognize (churn, NRR, expansion, new ARR, paid acquisition, price, hosting COGS, hiring, opex).' };
+  }
+
+  function parse(text) {
+    const clauses = splitClauses(text);
+    const shocks = [], unmapped = [], notes = [];
+    for (const c of clauses) {
+      if (/^(downside|upside|scenario|base case|what if|assume|assuming|suppose)\W*$/i.test(c)) continue;
+      const r = parseClause(c.replace(/^(?:downside|upside|scenario|what if|assume|assuming|suppose)\s*:?\s*/i, ''));
+      if (r.unmapped) { unmapped.push({ text: r.unmapped, reason: r.reason }); continue; }
+      for (const s of r.shocks) {
+        if (r.note && !s.note) s.note = r.note;
+        const errs = FC.validateShock(s, norm(text));
+        if (errs.length) unmapped.push({ text: c, reason: 'Rejected by validation: ' + errs.join('; ') });
+        else shocks.push(s);
+      }
+    }
+    return { clauses, shocks, unmapped };
+  }
+  return { parse, splitClauses, period };
+})();
+
+
+
+// ===== Forecast Copilot UI =====
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const MONTHS = FC.MONTHS;
+
+  const PRESETS = [
+    'Enterprise churn +150 bps in Q2–Q4',
+    'Delay 4 R&D hires by 1 quarter',
+    'Accelerate paid acquisition +20% with 14-month payback',
+    'AI hosting COGS optimization -300 bps',
+    'Downside: churn +1pt, hiring freeze',
+    'Upside: enterprise expansion +20%',
+  ];
+
+  const state = {
+    shocks: [],
+    proposal: null,
+    view: 'both', delta: 'all', metric: 'ebitda',
+    narrView: 'draft', aiNarr: null,
+    base: FC.run([]), scen: FC.run([]),
+  };
+
+  // ---------- levers ----------
+  const LEVERS = [
+    { id: 'lv-churn', label: 'Gross churn (annualized)', min: -200, max: 500, step: 25, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' bps',
+      shock: v => ({ driver: 'churn', op: 'delta', value: v, start: 0, end: 11, source: 'lever' }) },
+    { id: 'lv-new', label: 'New ARR', min: -50, max: 50, step: 5, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%',
+      shock: v => ({ driver: 'new_arr', op: 'delta_pct', value: v, start: 0, end: 11, source: 'lever' }) },
+    { id: 'lv-exp', label: 'Expansion', min: -50, max: 50, step: 5, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%',
+      shock: v => ({ driver: 'expansion', op: 'delta_pct', value: v, start: 0, end: 11, source: 'lever' }) },
+    { id: 'lv-cogs', label: 'Hosting COGS', min: -500, max: 500, step: 25, fmt: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' bps',
+      shock: v => ({ driver: 'hosting_cogs', op: 'delta', value: v, start: 0, end: 11, source: 'lever' }) },
+    { id: 'lv-rd', label: 'Delay R&D planned hires', min: 0, max: 6, step: 1, fmt: v => v + ' mo',
+      shock: v => ({ driver: 'rd_hiring', op: 'delay_months', value: v, start: 0, end: 11, source: 'lever' }) },
+  ];
+  $('levers').innerHTML = LEVERS.map(l => '<label class="lever" for="' + l.id + '"><span>' + l.label + '</span><output id="' + l.id + '-o">' + l.fmt(0) + '</output><input type="range" id="' + l.id + '" min="' + l.min + '" max="' + l.max + '" step="' + l.step + '" value="0"></label>').join('')
+    + '<label class="lever"><span>Apply lever changes</span><output></output><select id="lv-period"><option value="0-11">Full year</option><option value="3-11">Q2–Q4</option><option value="6-11">H2</option><option value="9-11">Q4</option></select></label>';
+  function paintRange(inp) { const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); }
+  function leverShocks() {
+    const [st, en] = $('lv-period').value.split('-').map(Number);
+    const out = [];
+    for (const l of LEVERS) {
+      const v = +$(l.id).value; $(l.id + '-o').textContent = l.fmt(v); paintRange($(l.id));
+      if (!v) continue;
+      const s = l.shock(v);
+      if (s.op !== 'delay_months') { s.start = st; s.end = en; }
+      out.push(s);
+    }
+    return out;
+  }
+  LEVERS.forEach(l => $(l.id).addEventListener('input', () => { syncLevers(); render(); }));
+  $('lv-period').addEventListener('change', () => { syncLevers(); render(); });
+  function syncLevers() { state.shocks = state.shocks.filter(s => s.source !== 'lever').concat(leverShocks()); }
+
+  // ---------- presets & parsing ----------
+  $('chips').innerHTML = PRESETS.map((p, i) => '<button class="chip" data-i="' + i + '">' + esc(p) + '</button>').join('');
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $('nl').value = PRESETS[+b.dataset.i]; readScenario(); });
+  $('parse').addEventListener('click', readScenario);
+  $('nl').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); readScenario(); } });
+
+  async function readScenario() {
+    const text = $('nl').value.trim();
+    if (!text) { $('nl').focus(); return; }
+    if ($('ai-on').checked && $('api-key').value.trim()) { await aiParse(text); return; }
+    const r = FP.parse(text);
+    state.proposal = { shocks: r.shocks.map(s => ({ ...s, include: true })), unmapped: r.unmapped, source: 'offline', prompt: text };
+    renderProposal();
+  }
+
+  function renderProposal() {
+    const p = state.proposal, box = $('proposal');
+    if (!p) { box.innerHTML = ''; return; }
+    const items = p.shocks.map((s, i) => {
+      const d = FC.DRIVERS[s.driver];
+      const editable = s.op !== 'freeze';
+      const unit = s.op === 'delay_months' ? 'months' : s.op === 'add_heads' ? 'heads' : s.op === 'set' ? '%' : d.unit === 'bps' && s.op === 'delta' ? 'bps' : '%';
+      return '<div class="pitem"><input type="checkbox" data-i="' + i + '" data-k="include" ' + (s.include ? 'checked' : '') + ' aria-label="Include">'
+        + '<div><div class="lab">' + esc(FC.shockLabel(s)) + '</div>'
+        + '<div class="q">from <q>' + esc(s.quote || '') + '</q>' + (s.source === 'ai' ? ' · proposed by Claude' : '') + '</div>'
+        + (s.note ? '<div class="note">' + esc(s.note) + '</div>' : '')
+        + '<div class="edit">' + (editable ? 'Value <input type="number" step="any" data-i="' + i + '" data-k="value" value="' + s.value + '"> ' + unit : '')
+        + (s.payback != null ? 'Payback <input type="number" data-i="' + i + '" data-k="payback" value="' + s.payback + '"> months' : '')
+        + ' From <select data-i="' + i + '" data-k="start">' + MONTHS.map((m, k) => '<option value="' + k + '" ' + (k === (s.start ?? 0) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select>'
+        + ' to <select data-i="' + i + '" data-k="end">' + MONTHS.map((m, k) => '<option value="' + k + '" ' + (k === (s.end ?? 11) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select>'
+        + '</div></div></div>';
+    }).join('');
+    const un = p.unmapped.length ? '<div class="unmap">' + p.unmapped.map(u => '<div><b>Couldn\'t map:</b> “' + esc(u.text) + '”. ' + esc(u.reason) + '</div>').join('') + '</div>' : '';
+    const none = !p.shocks.length && !p.unmapped.length ? '<div class="empty">Nothing to apply.</div>' : '';
+    box.innerHTML = '<div class="proposal"><h4>Proposed Driver Diff — Review &amp; Apply <span class="src">' + (p.source === 'ai' ? 'Claude proposal · validated' : 'offline parser') + '</span></h4>'
+      + items + none + un
+      + '<div class="pactions">' + (p.shocks.length ? '<button class="btn primary" id="apply">Apply selected</button>' : '') + '<button class="btn" id="discard">Discard</button></div></div>';
+  }
+  $('proposal').addEventListener('change', e => {
+    const t = e.target, p = state.proposal; if (!p || t.dataset.i == null) return;
+    const s = p.shocks[+t.dataset.i];
+    if (t.dataset.k === 'include') { s.include = t.checked; return; }
+    const v = +t.value; if (!isFinite(v)) return;
+    const prev = s[t.dataset.k];
+    s[t.dataset.k] = v;
+    const errs = FC.validateShock(s);
+    if (errs.length) s[t.dataset.k] = prev;
+    renderProposal();
+    if (errs.length) $('proposal').insertAdjacentHTML('beforeend', '<div class="unmap">Edit rejected: ' + esc(errs.join('; ')) + '. Previous value kept.</div>');
+  });
+  $('proposal').addEventListener('click', e => {
+    if (e.target.closest('#apply')) {
+      const chosen = state.proposal.shocks.filter(s => s.include && FC.validateShock(s).length === 0).map(s => { const c = { ...s }; delete c.include; return c; });
+      state.shocks = state.shocks.concat(chosen);
+      state.proposal = null; state.aiNarr = null; state.narrView = 'draft';
+      renderProposal(); render();
+    } else if (e.target.closest('#discard')) { state.proposal = null; renderProposal(); }
+  });
+
+  function renderActive() {
+    const el = $('active');
+    if (!state.shocks.length) { el.innerHTML = '<span class="empty">Base case. No driver changes applied.</span>'; return; }
+    el.innerHTML = state.shocks.map((s, i) => '<span class="achip">' + esc(FC.shockLabel(s)) + (s.source === 'lever' ? ' · lever' : '') + '<button data-i="' + i + '" aria-label="Remove">×</button></span>').join('');
+  }
+  $('active').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = state.shocks[+b.dataset.i];
+    state.shocks.splice(+b.dataset.i, 1);
+    if (s.source === 'lever') {
+      const map = { churn: 'lv-churn', new_arr: 'lv-new', expansion: 'lv-exp', hosting_cogs: 'lv-cogs', rd_hiring: 'lv-rd' };
+      if (map[s.driver]) $(map[s.driver]).value = 0;
+    }
+    state.aiNarr = null; state.narrView = 'draft';
+    render();
+  });
+
+  // ---------- stats ----------
+  function deltaTxt(line, b, s) {
+    if (line.kind === 'runway') { if (b == null && s == null) return 'cash-flow positive'; if (b == null || s == null) return (s == null ? 'to CF+' : 'from CF+'); }
+    const d = s - b;
+    if (Math.abs(d) < 1e-9) return 'no change vs base';
+    if (line.kind === 'ratio') return FC.pts(d) + ' vs base';
+    if (line.kind === 'runway') return (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' mo vs base';
+    return FC.signedMoney(d) + ' vs base';
+  }
+  function favClass(line, b, s) {
+    if (line.kind === 'runway' && (b == null || s == null)) { if (b == null && s == null) return 'flat'; return s == null ? 'fav' : 'unf'; }
+    const d = (s - b) * line.good;
+    return Math.abs(s - b) < 1e-9 ? 'flat' : d > 0 ? 'fav' : 'unf';
+  }
+  function renderStats() {
+    const B = state.base.annual, S = state.scen.annual;
+    const tiles = [['end', 'Ending ARR · Dec 27'], ['revenue', 'FY27 revenue'], ['ebitda', 'FY27 EBITDA'], ['cash', 'Ending cash · Dec 27']];
+    $('stats').innerHTML = tiles.map(([id, k]) => {
+      const line = FC.LINES.find(l => l.id === id);
+      const b = B[id], s = S[id];
+      const sub = id === 'ebitda' ? FC.pct1(S.ebitdaM) + ' margin · base ' + FC.money(b)
+        : id === 'cash' ? (S.runway == null ? 'Runway: cash-flow positive' : 'Runway ' + S.runway.toFixed(1) + ' mo') + ' · base ' + FC.money(b)
+        : id === 'end' ? 'NRR ' + FC.pct1(S.nrr) + ' · base ' + FC.money(b)
+        : 'Gross margin ' + FC.pct1(S.gm) + ' · base ' + FC.money(b);
+      return '<div class="stat"><div class="k">' + k + '</div><div class="v">' + FC.money(s) + '</div><div class="s">' + sub + '</div><div class="d ' + favClass(line, b, s) + '">' + deltaTxt(line, b, s) + '</div></div>';
+    }).join('');
+  }
+
+  // ---------- waterfall ----------
+  function renderWaterfall() {
+    const br = FC.bridge(state.shocks, state.metric);
+    const svg = $('wf');
+    const W = Math.max(320, svg.parentElement.clientWidth || 480), H = 300;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const steps = br.steps.filter(s => Math.abs(s.impact) >= 0.5);
+    const zeroSteps = br.steps.length - steps.length;
+    const cols = [{ label: 'Base', kind: 'base', from: 0, to: br.start, v: br.start }]
+      .concat(steps.map(s => ({ label: s.label, kind: s.impact >= 0 ? 'pos' : 'neg', from: s.level - s.impact, to: s.level, v: s.impact })))
+      .concat([{ label: 'Scenario', kind: 'end', from: 0, to: br.end, v: br.end }]);
+    const vals = [0]; cols.forEach(c => vals.push(c.from, c.to));
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.18 || 1; hi += pad; lo -= lo < 0 ? pad : Math.min(pad, lo);
+    const mL = 8, mR = 8, mT = 22; const rotate = cols.length > 4 || W < 520; const mB = rotate ? 78 : 46;
+    const y = v => mT + (hi - v) / (hi - lo) * (H - mT - mB);
+    const n = cols.length, cw = (W - mL - mR) / n, bw = Math.min(54, cw * 0.62);
+    let out = '';
+    if (lo < 0) out += '<line class="zero" x1="' + mL + '" x2="' + (W - mR) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>';
+    cols.forEach((c, i) => {
+      const x = mL + i * cw + (cw - bw) / 2;
+      const top = y(Math.max(c.from, c.to)), bot = y(Math.min(c.from, c.to));
+      const cls = c.kind === 'base' ? 'bar-base' : c.kind === 'end' ? 'bar-end' : c.kind === 'pos' ? 'bar-pos' : 'bar-neg';
+      const isStep = c.kind === 'pos' || c.kind === 'neg';
+      out += '<rect class="' + cls + '" x="' + x + '" y="' + top + '" width="' + bw + '" height="' + Math.max(1.5, bot - top) + '" rx="3"><title>' + esc(c.label) + ': ' + (isStep ? FC.signedMoney(c.v) : FC.money(c.v)) + '</title></rect>';
+      const lab = isStep ? FC.signedMoney(c.v) : FC.money(c.v);
+      const ly = c.kind === 'neg' ? bot + 13 : top - 6;
+      out += '<text class="vl" x="' + (x + bw / 2) + '" y="' + ly + '" text-anchor="middle">' + lab + '</text>';
+      if (i < n - 1) { const yy = y(c.to); out += '<line class="conn" x1="' + (x + bw) + '" x2="' + (mL + (i + 1) * cw + (cw - bw) / 2) + '" y1="' + yy + '" y2="' + yy + '"/>'; }
+      const cx = x + bw / 2;
+      if (rotate) out += '<text x="' + cx + '" y="' + (H - mB + 14) + '" text-anchor="end" transform="rotate(-32 ' + cx + ' ' + (H - mB + 14) + ')">' + esc(c.label) + '</text>';
+      else {
+        const words = c.label.split(' ');
+        const lines = (words.length === 2 && c.label.length > 12) ? words : [c.label];
+        lines.forEach((w, k) => out += '<text x="' + cx + '" y="' + (H - mB + 18 + k * 13) + '" text-anchor="middle">' + esc(w) + '</text>');
+      }
+    });
+    if (!steps.length) out += '<text x="' + (W / 2) + '" y="' + (mT + 4) + '" text-anchor="middle">Scenario equals base' + (zeroSteps ? ' on this metric' : '') + '</text>';
+    svg.innerHTML = out;
+    const ties = Math.abs(br.residual) < 0.01;
+    const name = state.metric === 'end' ? 'Ending ARR' : 'FY27 EBITDA';
+    $('wf-tie').className = 'wf-tie' + (ties ? '' : ' bad');
+    $('wf-tie').textContent = (ties ? '✓ Ties: ' : '✗ Does not tie: ') + 'base ' + name + ' ' + FC.money(br.start) + ' ' + br.steps.map(s => (s.impact >= 0 ? '+ ' : '− ') + FC.money(Math.abs(s.impact)) + ' ' + s.label).join(' ') + ' = scenario ' + FC.money(br.end) + ' (residual ' + FC.money(br.residual) + ').'
+      + (zeroSteps ? ' ' + zeroSteps + ' driver group' + (zeroSteps > 1 ? 's' : '') + ' with no effect on ' + name + ' not drawn.' : '');
+    window.__bridge = br;
+  }
+  $('wf-metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.metric = b.dataset.v; $('wf-metric').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderWaterfall(); });
+
+  // ---------- forecast table ----------
+  const SECTIONS = { beg: 'ARR roll-forward', revenue: 'P&L', cash: 'Cash' };
+  function cols() { return state.view === 'fy' ? ['fy'] : ['fy', ...Array.from({ length: 12 }, (_, i) => i)]; }
+  function deltaCell(line, b, s) {
+    if (line.kind === 'runway') {
+      if (b == null && s == null) return { t: '—', cls: '' };
+      if (b == null) return { t: 'to ' + s.toFixed(1) + ' mo', cls: 'unf' };
+      if (s == null) return { t: 'to CF+', cls: 'fav' };
+    }
+    const d = s - b;
+    let t;
+    if (line.kind === 'ratio') t = Math.abs(d) < 5e-5 ? '—' : FC.pts(d);
+    else if (line.kind === 'runway') t = Math.abs(d) < 0.05 ? '—' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1);
+    else t = Math.abs(d) < 500 ? '—' : FC.signedMoney(d);
+    const fav = d * line.good;
+    const big = line.kind === 'ratio' ? Math.abs(d) >= 0.005 : line.kind === 'runway' ? Math.abs(d) >= 1 : Math.abs(d) >= 50000;
+    return { t, cls: t === '—' ? '' : (fav > 0 ? 'fav' : 'unf') + (big ? ' big' : '') };
+  }
+  function renderTable() {
+    const C = cols(), showD = state.delta === 'all';
+    const span = showD ? 3 : 2;
+    let h = '<thead><tr class="grp"><th class="lbl" rowspan="2">Line item</th>' + C.map(c => '<th class="sep ' + (c === 'fy' ? 'fy' : '') + '" colspan="' + span + '">' + (c === 'fy' ? 'FY2027' : MONTHS[c]) + '</th>').join('') + '</tr>';
+    h += '<tr>' + C.map(() => '<th class="sep">Base</th><th>Scenario</th>' + (showD ? '<th>Δ</th>' : '')).join('') + '</tr></thead><tbody>';
+    for (const line of FC.LINES) {
+      if (SECTIONS[line.id]) h += '<tr class="sec"><td class="lbl">' + SECTIONS[line.id] + '</td><td colspan="' + (C.length * span) + '"></td></tr>';
+      h += '<tr class="' + (line.total ? 'total' : '') + '"><td class="lbl">' + line.label + '</td>';
+      for (const c of C) {
+        const b = FC.cellValue(state.base, line.id, c), s = FC.cellValue(state.scen, line.id, c);
+        const ck = c === 'fy' ? 'fy' : MONTHS[c].toLowerCase();
+        const fy = c === 'fy' ? ' fy-col' : '';
+        h += '<td class="sep' + fy + '" data-cell="' + line.id + '|' + ck + '|base">' + FC.fmtLine(line, b) + '</td><td class="sc" data-cell="' + line.id + '|' + ck + '|scenario">' + FC.fmtLine(line, s) + '</td>';
+        if (showD) { const d = deltaCell(line, b, s); h += '<td class="d ' + d.cls + fy + '" data-cell="' + line.id + '|' + ck + '|delta">' + d.t + '</td>'; }
+      }
+      h += '</tr>';
+    }
+    for (const dpt of ['rd', 'sm', 'ga']) {
+      if (dpt === 'rd') h += '<tr class="sec"><td class="lbl">Headcount (ending)</td><td colspan="' + (C.length * span) + '"></td></tr>';
+      h += '<tr class="indent"><td class="lbl">' + ({ rd: 'R&D', sm: 'S&M', ga: 'G&A' })[dpt] + ' headcount</td>';
+      for (const c of C) {
+        const m = c === 'fy' ? 11 : c;
+        const b = state.base.rows[m].hc[dpt], s = state.scen.rows[m].hc[dpt];
+        h += '<td class="sep">' + b + '</td><td class="sc">' + s + '</td>';
+        if (showD) h += '<td class="d">' + (s - b === 0 ? '—' : (s - b > 0 ? '+' : '−') + Math.abs(s - b)) + '</td>';
+      }
+      h += '</tr>';
+    }
+    $('fc').innerHTML = h + '</tbody>';
+  }
+  function seg(id, key, after) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; state[key] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); after(); }); }
+  seg('view', 'view', renderTable); seg('delta-mode', 'delta', renderTable);
+
+  // ---------- executive notes with citations ----------
+  const FACTS = {};
+  let citeN = 0;
+  function addFact(id, value, kind, desc, cell) { FACTS[id] = { value, kind, desc, cell }; }
+  function registerFacts() {
+    for (const k in FACTS) delete FACTS[k];
+    for (const line of FC.LINES) {
+      for (const c of ['fy', ...Array.from({ length: 12 }, (_, i) => i)]) {
+        const ck = c === 'fy' ? 'fy' : MONTHS[c].toLowerCase();
+        const per = c === 'fy' ? 'FY2027' : MONTHS[c] + ' 2027';
+        const b = FC.cellValue(state.base, line.id, c), s = FC.cellValue(state.scen, line.id, c);
+        const kind = line.kind === 'ratio' ? 'ratio' : line.kind === 'runway' ? 'runway' : 'money';
+        addFact(line.id + '.' + ck + '.base', b, kind, line.label + ', ' + per + ', base case', line.id + '|' + ck + '|base');
+        addFact(line.id + '.' + ck + '.scenario', s, kind, line.label + ', ' + per + ', scenario', line.id + '|' + ck + '|scenario');
+        if (!(line.kind === 'runway' && (b == null || s == null))) addFact(line.id + '.' + ck + '.delta', s - b, kind === 'ratio' ? 'pts' : kind === 'runway' ? 'months' : 'money', line.label + ', ' + per + ', scenario − base', line.id + '|' + ck + '|delta');
+      }
+    }
+    state.shocks.forEach((s, i) => {
+      const d = FC.DRIVERS[s.driver];
+      const unit = s.op === 'delay_months' ? 'months' : s.op === 'add_heads' ? 'heads' : s.op === 'set' ? 'pctlevel' : (d.unit === 'bps' && s.op === 'delta') ? 'bps' : 'pctchg';
+      if (s.value != null) addFact('shock.' + i + '.value', s.value, unit, 'Scenario input ' + (i + 1) + ': ' + FC.shockLabel(s) + ' (value)', null);
+      if (s.payback != null) addFact('shock.' + i + '.payback', s.payback, 'months', 'Scenario input ' + (i + 1) + ': CAC payback months', null);
+      const st = s.start ?? 0, en2 = s.end ?? 11;
+      addFact('shock.' + i + '.period', (en2 - st + 1), 'period', 'Scenario input ' + (i + 1) + ': period ' + MONTHS[st] + '–' + MONTHS[en2] + ' 2027 (' + (en2 - st + 1) + ' months)', null);
+      FACTS['shock.' + i + '.period'].text = d.kind === 'hiring' && s.op !== 'delay_months' ? MONTHS[st] : FC.periodLabel(s);
+      addFact('shock.' + i + '.fy', 2027, 'year', 'Forecast year', null);
+    });
+    addFact('bridge.residual', FC.bridge(state.shocks, 'ebitda').residual, 'money', 'Driver bridge residual (FY27 EBITDA)', null);
+    for (const m of ['ebitda', 'end']) {
+      const br = FC.bridge(state.shocks, m);
+      br.steps.forEach(s => addFact('bridge.' + m + '.' + s.id, s.impact, 'money', 'Driver bridge (' + (m === 'end' ? 'Ending ARR' : 'FY27 EBITDA') + '): impact of ' + s.label, null));
+    }
+  }
+  function cite(id, opt = {}) {
+    const f = FACTS[id];
+    if (!f) return '<span class="cite bad" title="missing fact">?</span>';
+    citeN++;
+    let t;
+    const v = f.value;
+    if (f.kind === 'ratio') t = v == null ? 'n/a' : FC.pct1(v).replace('-', '−');
+    else if (f.kind === 'pts') t = FC.pts(v);
+    else if (f.kind === 'runway') t = v == null ? 'CF+' : v.toFixed(1) + ' months';
+    else if (f.kind === 'months') t = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' months';
+    else if (opt.abs) t = FC.money(Math.abs(v));
+    else if (opt.signed) t = FC.signedMoney(v);
+    else t = FC.money(v);
+    return '<button class="cite" data-fact="' + id + '" data-cid="' + citeN + '">' + t + '<sup>' + citeN + '</sup></button>';
+  }
+  const dir = (d, up = 'above', down = 'below') => d >= 0 ? up : down;
+
+
+  // shock label with each parameter wrapped via wrap(text, shockIndex, param)
+  function shockLabelCited(s, i, wrap) {
+    const d = FC.DRIVERS[s.driver];
+    const st = s.start ?? 0, en2 = s.end ?? 11;
+    const per = (st === 0 && en2 === 11) ? wrap('FY2027', i, 'fy') : wrap(FC.periodLabel(s), i, 'period');
+    const bps = v => (v > 0 ? '+' : v < 0 ? '−' : '') + wrap(Math.abs(v) + ' bps', i, 'value');
+    const pc = v => (v > 0 ? '+' : v < 0 ? '−' : '') + wrap(Math.abs(+v.toFixed(2)) + '%', i, 'value');
+    if (d.kind === 'hiring') {
+      const dn = { rd: 'R&D', sm: 'S&M', ga: 'G&A' }[s.driver.slice(0, 2)];
+      if (s.op === 'delay_months') return 'Delay ' + dn + ' planned hires by ' + wrap(s.value + ' month' + (s.value > 1 ? 's' : ''), i, 'value') + ((st === 0 && en2 === 11) ? '' : ' (' + per + ')');
+      if (s.op === 'freeze') return 'Freeze ' + dn + ' hiring from ' + wrap(MONTHS[st], i, 'period');
+      return (s.value > 0 ? 'Add ' : 'Cut ') + wrap(Math.abs(s.value) + ' ' + dn + ' head' + (Math.abs(s.value) > 1 ? 's' : ''), i, 'value') + ' from ' + wrap(MONTHS[st], i, 'period');
+    }
+    let what;
+    if (s.op === 'set') what = d.label + ' set to ' + wrap(s.value + '%', i, 'value') + (s.driver === 'churn' ? ' per month' : '');
+    else if (s.op === 'delta_pct') what = d.label + ' ' + pc(s.value) + (d.unit === 'bps' ? ' (relative)' : '');
+    else if (d.unit === 'bps') what = d.label + ' ' + bps(s.value);
+    else what = d.label + ' ' + pc(s.value);
+    if (s.driver === 'acquisition' && s.payback) what += ' at ' + wrap(s.payback + '-month', i, 'payback') + ' payback';
+    if (s.driver === 'hosting_cogs' && s.value < 0) what = 'Hosting COGS ' + (s.op === 'delta_pct' ? pc(s.value) + ' relative' : bps(s.value)) + ' (optimization)';
+    return what + ' · ' + per;
+  }
+
+  function buildNotes() {
+    citeN = 0;
+    registerFacts();
+    const B = state.base.annual, S = state.scen.annual;
+    const shocks = state.shocks;
+    if (!shocks.length) {
+      return '<h4>FY2027 forecast: base case</h4>'
+        + '<p>Lumen Analytics (synthetic) enters FY2027 at ' + cite('beg.fy.base') + ' of ARR and is forecast to exit December at ' + cite('end.fy.base') + ', with FY NRR of ' + cite('nrr.fy.base') + '. Recognized revenue is ' + cite('revenue.fy.base') + ' ' + (/^8/.test(FC.pct1(state.base.annual.gm)) ? 'at an ' : 'at a ') + cite('gm.fy.base') + ' gross margin. FY EBITDA is ' + cite('ebitda.fy.base') + ' (' + cite('ebitdaM.fy.base') + ' margin), and cash ends the year at ' + cite('cash.fy.base') + ', ' + (B.runway == null ? 'with the business cash-flow positive' : 'a runway of ' + cite('runway.fy.base')) + '.</p>'
+        + '<p>No scenario is active. Ask the copilot for a scenario, or move a driver lever, to see the variance note.</p>';
+    }
+    const br = FC.bridge(shocks, 'ebitda');
+    const dE = S.ebitda - B.ebitda;
+    const steps = br.steps.filter(s => Math.abs(s.impact) >= 500).sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
+    let h = '<h4>FY2027 forecast: active scenario vs. base case</h4>';
+    h += '<p>The active scenario applies ' + shocks.length + ' driver change' + (shocks.length > 1 ? 's' : '') + ': ' + shocks.map((s, i) => shockLabelCited(s, i, (txt, k, p) => '<button class="cite inp" data-fact="shock.' + k + '.' + p + '" data-cid="' + (++citeN) + '">' + esc(txt) + '<sup>' + citeN + '</sup></button>')).join('; ') + '.</p>';
+    h += '<p><b>Bottom line.</b> FY2027 EBITDA is ' + cite('ebitda.fy.scenario') + ' in the scenario, ' + cite('ebitda.fy.delta', { abs: true }) + ' ' + dir(dE) + ' the base case of ' + cite('ebitda.fy.base') + '. EBITDA margin moves from ' + cite('ebitdaM.fy.base') + ' to ' + cite('ebitdaM.fy.scenario') + ' (' + cite('ebitdaM.fy.delta') + ').</p>';
+    if (steps.length) {
+      h += '<p><b>What drives the EBITDA variance.</b></p><ul>' + steps.map(s => '<li>' + esc(s.label) + ': ' + cite('bridge.ebitda.' + s.id, { signed: true }) + ' to FY EBITDA</li>').join('') + '</ul>';
+      h += '<p>Base EBITDA of ' + cite('ebitda.fy.base') + ' plus these driver impacts equals scenario EBITDA of ' + cite('ebitda.fy.scenario') + '; the bridge residual is ' + cite('bridge.residual') + '.</p>';
+    }
+    h += '<p><b>ARR and retention.</b> Ending ARR is ' + cite('end.fy.scenario') + ' vs. ' + cite('end.fy.base') + ' in base (' + cite('end.fy.delta', { signed: true }) + '). FY NRR is ' + cite('nrr.fy.scenario') + ' vs. ' + cite('nrr.fy.base') + ' (' + cite('nrr.fy.delta') + '). Churned ARR for the year is ' + cite('churn.fy.scenario') + ' vs. ' + cite('churn.fy.base') + '.</p>';
+    h += '<p><b>Revenue and margin.</b> Recognized revenue is ' + cite('revenue.fy.scenario') + ' vs. ' + cite('revenue.fy.base') + ' (' + cite('revenue.fy.delta', { signed: true }) + '). Gross margin is ' + cite('gm.fy.scenario') + ' vs. ' + cite('gm.fy.base') + ' (' + cite('gm.fy.delta') + '). Total opex is ' + cite('opex.fy.scenario') + ' vs. ' + cite('opex.fy.base') + ' (' + cite('opex.fy.delta', { signed: true }) + '): R&amp;D ' + cite('rd.fy.delta', { signed: true }) + ', S&amp;M ' + cite('sm.fy.delta', { signed: true }) + ', G&amp;A ' + cite('ga.fy.delta', { signed: true }) + '.</p>';
+    let cash = '<p><b>Cash.</b> Ending cash in December is ' + cite('cash.dec.scenario') + ' vs. ' + cite('cash.dec.base') + ' (' + cite('cash.dec.delta', { signed: true }) + '). ';
+    if (S.runway == null && B.runway == null) cash += 'The business remains cash-flow positive in both cases, so runway is not a constraint.';
+    else if (S.runway == null) cash += 'The scenario turns cash-flow positive; base runway was ' + cite('runway.dec.base') + '.';
+    else if (B.runway == null) cash += 'The scenario turns cash-flow negative, with runway of ' + cite('runway.dec.scenario') + ' at December.';
+    else cash += 'Runway at December is ' + cite('runway.dec.scenario') + ' vs. ' + cite('runway.dec.base') + '.';
+    h += cash + '</p>';
+    h += '<p class="note" style="margin:0">Synthetic example data (fictional company). Draft prepared by the model; review before circulating.</p>';
+    return h;
+  }
+
+  // ---------- deterministic reconciliation ----------
+  function extractFigures(text) {
+    const out = [];
+    const re = /([+\-−]?\$?)(\d[\d,]*(?:\.\d+)?)\s*(%|[KkMmBb](?![a-zA-Z]))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      let v = parseFloat(m[2].replace(/,/g, ''));
+      const unit = (m[3] || '').toUpperCase();
+      if (unit === 'K') v *= 1e3; else if (unit === 'M') v *= 1e6; else if (unit === 'B') v *= 1e9;
+      const isPct = unit === '%';
+      const hasDollar = m[1].includes('$');
+      if (!isPct && !hasDollar && !unit && /^(19|20)\d\d$/.test(m[2])) continue;
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 8);
+      const pts = !isPct && /^\s*(pts|points|percentage)/.test(after);
+      out.push({ raw: m[0].trim() + (pts ? ' pts' : ''), value: isPct || pts ? v / 100 : v, kind: isPct ? 'pct' : pts ? 'pts' : 'money', index: m.index });
+    }
+    return out;
+  }
+  function figMatches(fig, f) {
+    const v = Math.abs(fig.value), a = Math.abs(f.value ?? NaN);
+    if (!isFinite(a)) return false;
+    if (f.kind === 'bps') return fig.kind === 'money' && Math.abs(v - Math.abs(a)) < 1e-9;
+    if (f.kind === 'pctchg' || f.kind === 'pctlevel') return fig.kind === 'pct' && Math.abs(v - Math.abs(a) / 100) <= 1e-9 + 5e-5;
+    if (f.kind === 'months' && fig.kind === 'money') return Math.abs(v - Math.abs(a)) <= 0.051;
+    if (f.kind === 'heads' || f.kind === 'count' || f.kind === 'year') return fig.kind === 'money' && Math.abs(v - Math.abs(a)) < 1e-9;
+    if (f.kind === 'ratio' || f.kind === 'pts') return (fig.kind === 'pct' || fig.kind === 'pts') && Math.abs(v - a) <= 0.00051 + 1e-12;
+    if (f.kind === 'runway') return fig.kind === 'money' && Math.abs(v - a) <= 0.051;
+    const tol = Math.max(0.006 * a, a >= 1e6 ? 5001 : 501);
+    return fig.kind === 'money' && Math.abs(v - a) <= tol;
+  }
+  function modelText(f) {
+    if (f.value == null) return f.kind === 'runway' ? 'CF+' : 'n/a';
+    if (f.kind === 'ratio') return (f.value * 100).toFixed(2) + '%';
+    if (f.kind === 'pts') return (f.value >= 0 ? '+' : '−') + Math.abs(f.value * 100).toFixed(2) + ' pts';
+    if (f.kind === 'runway' || f.kind === 'months') return f.value.toFixed(2);
+    if (f.kind === 'bps') return f.value + ' bps';
+    if (f.kind === 'pctchg' || f.kind === 'pctlevel') return f.value + '%';
+    if (f.kind === 'period') return f.text + ' (' + f.value + ' months)';
+    if (f.kind === 'heads' || f.kind === 'count' || f.kind === 'year') return String(f.value);
+    return (f.value < 0 ? '−$' : '$') + Math.round(Math.abs(f.value)).toLocaleString('en-US');
+  }
+  function verifyNotes(root) {
+    const ledger = [];
+    [...root.querySelectorAll('.cite')].forEach(c => {
+      const f = FACTS[c.dataset.fact];
+      const txt = c.childNodes[0] ? c.childNodes[0].textContent : c.textContent;
+      let ok = false;
+      if (f && /^(CF\+|n\/a)$/.test(txt.trim())) ok = f.value == null;
+      else if (f && (f.kind === 'period' || f.kind === 'year')) { ok = txt.trim() === (f.kind === 'year' ? 'FY2027' : f.text); }
+      else if (f && f.kind === 'runway') { const n = parseFloat(txt.replace(/[^\d.]/g, '')); ok = isFinite(n) && Math.abs(n - Math.abs(f.value)) <= 0.051; }
+      else if (f) { const figs = extractFigures(txt); ok = figs.length === 1 && figMatches(figs[0], f); }
+      c.classList.toggle('bad', !ok);
+      ledger.push({ n: c.dataset.cid, shown: txt.trim(), fact: c.dataset.fact, desc: f ? f.desc : '—', model: f ? modelText(f) : '—', ok, cell: f && f.cell });
+    });
+    const clone = root.cloneNode(true);
+    clone.querySelectorAll('.cite').forEach(c => c.replaceWith(document.createTextNode(' ')));
+    const loose = extractFigures(clone.textContent).filter(fg => !(fg.kind === 'money' && fg.value < 10 && !/\$/.test(fg.raw)));
+    return { ledger, loose, allOk: ledger.every(l => l.ok) && loose.length === 0, total: ledger.length };
+  }
+  let lastCheck = null;
+  function renderNotes() {
+    $('narr-view').querySelector('[data-v=ai]').disabled = !state.aiNarr;
+    $('narr-view').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.narrView));
+    const draft = buildNotes();
+    $('notes').innerHTML = state.narrView === 'ai' && state.aiNarr ? state.aiNarr : draft;
+    if (!(state.narrView === 'ai' && state.aiNarr)) [...$('notes').querySelectorAll('.cite')].forEach((c, k) => { c.dataset.cid = k + 1; const s = c.querySelector('sup'); if (s) s.textContent = k + 1; });
+    const res = verifyNotes($('notes'));
+    lastCheck = res;
+    const el = $('numcheck');
+    if (res.allOk) {
+      el.className = 'check ok';
+      el.innerHTML = ic('check') + '<span><b>Verified.</b> All ' + res.total + ' figures trace to the live model, and each citation reconciles to its cell.</span>';
+    } else {
+      el.className = 'check bad';
+      const bad = res.ledger.filter(l => !l.ok), k = bad.length + res.loose.length;
+      el.innerHTML = ic('alert') + '<span><b>' + k + ' figure' + (k > 1 ? 's' : '') + ' failed the check:</b> ' + bad.map(b => '<code>' + esc(b.shown) + '</code>').join(' ') + ' ' + res.loose.map(l => '<code>' + esc(l.raw) + '</code> (no citation)').join(' ') + '. Flagged, not fixed.</span>';
+    }
+    $('ledger-n').textContent = res.ledger.filter(l => l.ok).length + ' / ' + res.total + ' reconciled';
+    $('ledger').innerHTML = '<thead><tr><th>#</th><th>Shown</th><th style="text-align:left">Model cell</th><th>Model value</th><th>Check</th></tr></thead><tbody>'
+      + res.ledger.map(l => '<tr><td>' + l.n + '</td><td>' + esc(l.shown) + '</td><td style="text-align:left">' + esc(l.desc) + '</td><td>' + esc(l.model) + '</td><td>' + (l.ok ? '<span class="pill good">✓</span>' : '<span class="pill bad">✗</span>') + '</td></tr>').join('')
+      + res.loose.map(l => '<tr><td>—</td><td>' + esc(l.raw) + '</td><td style="text-align:left">no citation</td><td>—</td><td><span class="pill bad">✗</span></td></tr>').join('') + '</tbody>';
+  }
+  const ic = n => '<svg class="i"><use href="#' + n + '"/></svg>';
+
+  $('notes').addEventListener('click', e => {
+    const c = e.target.closest('.cite'); if (!c) return;
+    const f = FACTS[c.dataset.fact]; if (!f) return;
+    document.querySelectorAll('td.hl').forEach(td => td.classList.remove('hl'));
+    let where = 'from the driver bridge (waterfall)';
+    if (f.cell) {
+      let td = document.querySelector('td[data-cell="' + f.cell + '"]');
+      if (!td && state.delta !== 'all' && f.cell.endsWith('delta')) { state.delta = 'all'; $('delta-mode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'all')); renderTable(); td = document.querySelector('td[data-cell="' + f.cell + '"]'); }
+      if (!td && state.view === 'fy' && !f.cell.includes('|fy|')) { state.view = 'both'; $('view').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'both')); renderTable(); td = document.querySelector('td[data-cell="' + f.cell + '"]'); }
+      if (td) { td.classList.add('hl'); (() => { const sc = td.closest('.scroll-x'); const a = td.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); td.closest('table').scrollIntoView({ block: 'center', behavior: 'smooth' }); })(); where = 'highlighted in the forecast table'; }
+      else where = 'not visible in the current table view';
+    }
+    $('citebox').innerHTML = '<b>[' + c.dataset.cid + '] ' + esc(c.childNodes[0].textContent) + '</b> → ' + esc(f.desc) + '. Model value: <b>' + esc(modelText(f)) + '</b>. ' + (c.classList.contains('bad') ? '✗ Does not reconcile.' : '✓ Reconciles within display rounding.') + ' Cell ' + where + '.';
+  });
+  seg('narr-view', 'narrView', renderNotes);
+
+  // ---------- optional AI (BYOK, off by default) ----------
+  $('ai-on').addEventListener('change', () => {
+    const on = $('ai-on').checked;
+    $('api-key').disabled = !on; $('ai-narr').disabled = !on;
+    $('parser-mode').textContent = on ? 'AI parsing on · falls back to offline parser' : 'offline parser · no key needed';
+  });
+  async function claude(system, user, key) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 3000, system, messages: [{ role: 'user', content: user }] }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+    if (data.stop_reason === 'refusal') throw new Error('The model declined this request.');
+    return data.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  }
+  const strip = s => s.replace(/^\x60\x60\x60(?:json|html)?/, '').replace(/\x60\x60\x60$/, '').trim();
+  function audit(title, raw, rows) {
+    $('audit-wrap').hidden = false;
+    $('audit').innerHTML = '<div class="vr"><b>' + esc(title) + '</b></div><pre>' + esc(raw) + '</pre>' + rows.map(r => '<div class="vr ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓' : '✗') + ' ' + esc(r.text) + '</div>').join('');
+  }
+  const PARSE_SYSTEM = 'You translate plain-English FP&A scenario requests into driver changes for a deterministic forecast model.\n'
+    + 'Return ONLY a JSON array. Each item: {"driver": ..., "op": ..., "value": number, "start_month": 1-12, "end_month": 1-12, "payback": optional months, "quote": exact substring of the request}.\n'
+    + 'driver enum: ' + Object.keys(FC.DRIVERS).join(', ') + '.\n'
+    + 'op enum: delta (annualized bps, for churn/nrr/hosting_cogs), delta_pct (percent change), set (churn: monthly %, nrr: %), delay_months, freeze, add_heads (hiring drivers only).\n'
+    + 'Never compute or return dollars, ARR, revenue or EBITDA. If part of the request cannot be mapped, leave it out.';
+  async function aiParse(text) {
+    const key = $('api-key').value.trim();
+    $('parse').disabled = true;
+    try {
+      const raw = await claude(PARSE_SYSTEM, text, key);
+      let arr; try { arr = JSON.parse(strip(raw)); } catch { throw new Error('Response was not valid JSON.'); }
+      if (!Array.isArray(arr)) throw new Error('Response was not a JSON array.');
+      const ok = [], rows = [];
+      for (const it of arr) {
+        const s = { driver: it && it.driver, op: it && it.op, value: it && it.value, start: ((it && it.start_month) ?? 1) - 1, end: ((it && it.end_month) ?? 12) - 1, quote: it && it.quote, source: 'ai' };
+        if (it && it.payback != null) s.payback = it.payback;
+        if (s.op === 'freeze') delete s.value;
+        const errs = FC.validateShock(s, text);
+        if (!it || it.quote == null) errs.push('missing quote');
+        rows.push({ ok: !errs.length, text: JSON.stringify(it) + (errs.length ? ' — rejected: ' + errs.join('; ') : ' — accepted') });
+        if (!errs.length) ok.push(s);
+      }
+      audit('Parser response', raw, rows);
+      state.proposal = { shocks: ok.map(s => ({ ...s, include: true })), unmapped: rows.filter(r => !r.ok).map(r => ({ text: 'AI item', reason: r.text })), source: 'ai', prompt: text };
+      renderProposal();
+    } catch (err) {
+      const r = FP.parse(text);
+      audit('AI parsing failed, offline parser used', err.message, []);
+      state.proposal = { shocks: r.shocks.map(s => ({ ...s, include: true })), unmapped: r.unmapped.concat([{ text: 'AI', reason: 'AI parsing failed (' + err.message + '); used the offline parser.' }]), source: 'offline', prompt: text };
+      renderProposal();
+    } finally { $('parse').disabled = false; }
+  }
+  const NARR_SYSTEM = 'You edit an FP&A board note. Reword it so it reads like a CFO wrote it: plain, concise, no filler.\n'
+    + 'Rules: keep every <button class="cite" ...>...</button> element exactly as written, including its contents and attributes. Do not add, remove, recompute or round any number. Do not add causes that are not in the note. Keep the heading and structure. Return only HTML.';
+  $('ai-narr').addEventListener('click', async () => {
+    const key = $('api-key').value.trim(); if (!key) { $('api-key').focus(); return; }
+    const btn = $('ai-narr'); btn.disabled = true; btn.textContent = 'Rewriting…';
+    try {
+      state.narrView = 'draft'; renderNotes();
+      const draft = $('notes').innerHTML;
+      const draftFacts = [...$('notes').querySelectorAll('.cite')].map(c => c.dataset.fact).sort().join();
+      const raw = await claude(NARR_SYSTEM, draft, key);
+      const tmp = document.createElement('div'); tmp.innerHTML = strip(raw);
+      tmp.querySelectorAll('script,style,iframe,img,object').forEach(n => n.remove());
+      const res = verifyNotes(tmp);
+      const aiFacts = [...tmp.querySelectorAll('.cite')].map(c => c.dataset.fact).sort().join();
+      const sameCites = draftFacts === aiFacts;
+      audit('Narrative rewrite', raw, [
+        { ok: res.loose.length === 0, text: res.loose.length ? 'figures without citation: ' + res.loose.map(l => l.raw).join(', ') : 'no figures outside citations' },
+        { ok: res.ledger.every(l => l.ok), text: res.ledger.every(l => l.ok) ? 'every citation matches its model cell' : 'a citation was altered' },
+        { ok: sameCites, text: sameCites ? 'same citations as the draft' : 'citation set changed' },
+      ]);
+      if (res.allOk && sameCites) { state.aiNarr = tmp.innerHTML; state.narrView = 'ai'; }
+      else { state.aiNarr = null; state.narrView = 'draft'; }
+      renderNotes();
+    } catch (err) {
+      $('numcheck').className = 'check bad';
+      $('numcheck').innerHTML = ic('alert') + '<span>AI rewrite failed: ' + esc(err.message) + '. The draft is unchanged.</span>';
+    } finally { btn.disabled = !$('ai-on').checked; btn.textContent = 'Rewrite board note with Claude'; }
+  });
+
+  // ---------- export / reset ----------
+  const q = s => /[",\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+  function csvText() {
+    const C = ['fy', ...Array.from({ length: 12 }, (_, i) => i)];
+    const rows = [['line_item', ...C.flatMap(c => { const n = c === 'fy' ? 'FY2027' : MONTHS[c] + '_2027'; return [n + '_base', n + '_scenario', n + '_delta']; })]];
+    const r2 = v => v == null ? 'CF+' : typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v;
+    for (const line of FC.LINES) rows.push([line.label, ...C.flatMap(c => { const b = FC.cellValue(state.base, line.id, c), s = FC.cellValue(state.scen, line.id, c); const d = (b == null || s == null) ? '' : s - b; return [r2(b), r2(s), d === '' ? '' : r2(d)]; })]);
+    for (const dpt of ['rd', 'sm', 'ga']) rows.push([{ rd: 'R&D', sm: 'S&M', ga: 'G&A' }[dpt] + ' headcount (ending)', ...C.flatMap(c => { const m = c === 'fy' ? 11 : c; const b = state.base.rows[m].hc[dpt], s = state.scen.rows[m].hc[dpt]; return [b, s, s - b]; })]);
+    rows.push([]); rows.push(['Active scenario driver changes']); rows.push(['driver', 'op', 'value', 'start_month', 'end_month', 'payback', 'label', 'source_quote']);
+    state.shocks.forEach(s => rows.push([s.driver, s.op, s.value ?? '', MONTHS[s.start ?? 0], MONTHS[s.end ?? 11], s.payback ?? '', FC.shockLabel(s), s.quote ?? '']));
+    rows.push([]); rows.push(['Driver bridge: FY2027 EBITDA']);
+    const br = FC.bridge(state.shocks, 'ebitda');
+    rows.push(['Base', r2(br.start)]); br.steps.forEach(s => rows.push([s.label, r2(s.impact)])); rows.push(['Scenario', r2(br.end)]); rows.push(['Residual', r2(br.residual)]);
+    rows.push([]); rows.push(['Note', 'Synthetic example data for a fictional company (Lumen Analytics). Not real company data.']);
+    return rows.map(r => r.map(q).join(',')).join('\n');
+  }
+  const save = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })); const l = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+  $('csv').addEventListener('click', () => save('forecast-copilot-fy2027.csv', csvText(), 'text/csv'));
+  const notesText = () => { const c = $('notes').cloneNode(true); c.querySelectorAll('sup').forEach(s => s.remove()); return c.innerText.replace(/\n{3,}/g, '\n\n').trim(); };
+  $('dl-md').addEventListener('click', () => save('forecast-copilot-variance-notes.md', notesText(), 'text/markdown'));
+  $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(notesText()); } catch {} const b = $('copy'); const t = b.innerHTML; b.lastChild.textContent = 'Copied'; setTimeout(() => (b.innerHTML = t), 1200); });
+  $('reset').addEventListener('click', () => {
+    state.shocks = []; state.proposal = null; state.aiNarr = null; state.narrView = 'draft';
+    LEVERS.forEach(l => $(l.id).value = 0); $('lv-period').value = '0-11'; $('nl').value = '';
+    leverShocks(); renderProposal(); render();
+    $('citebox').textContent = 'Click a dotted number to see the model cell it comes from and the reconciliation.';
+  });
+
+  // ---------- render ----------
+  function render() {
+    state.base = FC.run([]);
+    state.scen = FC.run(state.shocks);
+    renderActive(); renderStats(); renderWaterfall(); renderTable(); renderNotes();
+  }
+  window.addEventListener('resize', () => renderWaterfall());
+  leverShocks();
+  render();
+
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  window.FCApp = { state, render, csvText, verifyNotes, FACTS, extractFigures, get lastCheck() { return lastCheck; } };
+})();
+
+  </script>
+</body>
+</html>

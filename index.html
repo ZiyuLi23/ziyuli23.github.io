@@ -128,6 +128,58 @@
 
       <h2 id="projects">Projects</h2>
       <div class="projs reveal">
+        <article class="proj" style="--c:#4338ca;--cs:#eef2ff">
+          <span class="pi"><svg><use href="#i-chart"/></svg></span>
+          <div class="pt">
+            <b>Forecast Copilot</b>
+            <em>Ask for a scenario in plain English. The math answers, and shows its work.</em>
+            <span class="tags"><span>Rolling forecast</span><span>Driver bridge</span><span>Scenarios</span></span>
+          </div>
+          <span class="pl">
+            <button type="button" class="case-open" data-case="forecast" aria-haspopup="dialog">Case study</button>
+            <a href="https://ziyuli23.github.io/forecast-copilot/">Live</a>
+            <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a>
+          </span>
+        </article>
+        <article class="proj" style="--c:#be123c;--cs:#fff1f2">
+          <span class="pi"><svg><use href="#i-bolt"/></svg></span>
+          <div class="pt">
+            <b>Inference Margin</b>
+            <em>What an AI product really earns per customer, after the GPUs.</em>
+            <span class="tags"><span>Gross margin</span><span>Tokens</span><span>GPU cost</span></span>
+          </div>
+          <span class="pl">
+            <button type="button" class="case-open" data-case="inference" aria-haspopup="dialog">Case study</button>
+            <a href="https://ziyuli23.github.io/inference-margin/">Live</a>
+            <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a>
+          </span>
+        </article>
+        <article class="proj" style="--c:#047857;--cs:#ecfdf5">
+          <span class="pi"><svg><use href="#i-shield"/></svg></span>
+          <div class="pt">
+            <b>Accrual Detective</b>
+            <em>Find the missing accruals before close, and keep the receipts.</em>
+            <span class="tags"><span>Three-way match</span><span>Accruals</span><span>Audit trail</span></span>
+          </div>
+          <span class="pl">
+            <button type="button" class="case-open" data-case="accrual" aria-haspopup="dialog">Case study</button>
+            <a href="https://ziyuli23.github.io/accrual-detective/">Live</a>
+            <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">GitHub</a>
+          </span>
+        </article>
+        <article class="proj" style="--c:#c2410c;--cs:#fff7ed">
+          <span class="pi"><svg><use href="#i-sign"/></svg></span>
+          <div class="pt">
+            <b>Headcount &amp; AOP</b>
+            <em>Plan the hires, test the freeze, and tie every dollar back to the roster.</em>
+            <span class="tags"><span>Headcount</span><span>AOP</span><span>Scenarios</span></span>
+          </div>
+          <span class="pl">
+            <button type="button" class="case-open" data-case="headcount" aria-haspopup="dialog">Case study</button>
+            <a href="https://ziyuli23.github.io/headcount-aop/">Live</a>
+            <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a>
+          </span>
+        </article>
         <article class="proj" style="--c:#1d4ed8;--cs:#eff6ff">
           <span class="pi"><svg><use href="#i-gauge"/></svg></span>
           <div class="pt">
@@ -568,6 +620,86 @@
     document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
     render(location.hash === '#b' ? 'b' : 'a');
   </script>
+
+  <article class="case-src" id="case-forecast" data-title="Forecast Copilot">
+    <h3>Forecast Copilot</h3>
+    <p class="lede">Ask for a scenario in plain English. The math answers, and shows its work.</p>
+    <h4>Problem and approach</h4>
+    <p>A rolling forecast has to show the walk from the last case, not just a new total. Plain English becomes driver changes a person reviews. A deterministic model rebuilds ARR, revenue, EBITDA, cash, and runway. The language layer never does the arithmetic.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">Ending ARR = Beginning + New + Expansion − Churned
+Subscription = (Beginning ARR + Ending ARR) / 2 / 12
+EBITDA = Revenue − COGS − (R&amp;D + S&amp;M + G&amp;A)
+Runway = Cash / average monthly net burn
+Bridge: base + Σ driver steps + residual = scenario</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Type a scenario or move a driver lever, then review the proposed changes before they apply.</li>
+      <li>Read the FY2027 bridge, the monthly forecast, and a board note whose figures are checked.</li>
+      <li>Export the forecast, the bridge, and the active driver changes.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/forecast-copilot/">Live Demo</a> <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-inference" data-title="Inference Margin">
+    <h3>Inference Margin</h3>
+    <p class="lede">What an AI product really earns per customer, after the GPUs.</p>
+    <h4>Problem and approach</h4>
+    <p>Seat price hides token cost, cache, retries, and the free tier. The model prices each plan, costs hosted tokens by model, and compares that with self-hosted GPU hours. A pasted rate card enters the model only after every number is cited and accepted.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">Hosted cost = Σ tokens × rate × (1 − cache) × (1 + retry)
+GPU hours = served tokens ÷ (throughput × 3,600 × utilization)
+Gross margin = (revenue − COGS) / revenue
+Enterprise revenue = platform fee + max(commit, metered usage)
+Bridge: base + price + mix + cache + rate + capacity = scenario</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Edit December usage, route Pro traffic, and change cache or token rates.</li>
+      <li>Read margin by plan and cohort, the heavy-user curve, and reserved versus on-demand cost.</li>
+      <li>Accept a cited rate card and export unit economics.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/inference-margin/">Live Demo</a> <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-accrual" data-title="Accrual Detective">
+    <h3>Accrual Detective</h3>
+    <p class="lede">Find the missing accruals before close, and keep the receipts.</p>
+    <h4>Problem and approach</h4>
+    <p>Close prep is a matching problem: PO, receipt, invoice, and contract term. Vendor spellings are normalized with fixed rules. Proposed accruals and flags stay tied to evidence. A reviewer can accept, adjust, or reject a flag, and the log keeps the engine amount.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">Expected to date = contract amount × days elapsed / days in term
+Unbilled = max(0, receipts − invoices)
+Proposed accrual = unbilled receipts, else the proration gap
+Adjusted actual = GL − cutoff − duplicates + proposed accruals
+Severity = exposure × rule weight</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Open a flag and read the PO, invoice, receipt, and cited contract span.</li>
+      <li>See planted cases: unbilled receipts, a wrong-month invoice, a duplicate, a PO overrun, and an amendment.</li>
+      <li>Export the close package and the audit trail.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/accrual-detective/">Live Demo</a> <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">GitHub</a></p>
+  </article>
+
+  <article class="case-src" id="case-headcount" data-title="Headcount &amp; AOP">
+    <h3>Headcount &amp; AOP</h3>
+    <p class="lede">Plan the hires, test the freeze, and tie every dollar back to the roster.</p>
+    <h4>Problem and approach</h4>
+    <p>Headcount is the largest opex line, and a freeze only matters if every dollar still ties to a roster row. The plan costs each person by month, applies attrition and backfill as expected rates, and rolls the result to department, cash, and the AOP.</p>
+    <h4>Core formulas</h4>
+    <pre class="formulas">Monthly cost = salary / 12 × (1 + benefits + payroll tax) + salary × bonus / 12
+Start month = monthly cost × start proration
+Incumbent heads = (1 − monthly attrition) ^ month
+Backfill = leavers × backfill ratio, after the lag
+Cash = opening cash − people cost − non-people burn</pre>
+    <h4>What the tool lets you explore</h4>
+    <ul>
+      <li>Ask for a freeze, a start-date slip, or a backfill ratio, then review the actions.</li>
+      <li>Compare AOP and scenario cost, headcount, and cash by month.</li>
+      <li>Export a workbook whose department totals are Excel formulas.</li>
+    </ul>
+    <p class="case-links"><a href="https://ziyuli23.github.io/headcount-aop/">Live Demo</a> <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a></p>
+  </article>
 
   <article class="case-src" id="case-evm" data-title="Earned Value">
     <h3>Earned Value</h3>
