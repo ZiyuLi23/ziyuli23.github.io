@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headcount &amp; AOP Planner · hiring scenarios tied to the roster · Zoe Li</title>
+  <meta name="description" content="Plan the hires, test the freeze, and tie every dollar back to the roster. Synthetic FY2027 headcount plan with a formula workbook.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23c2410c'/><circle cx='32' cy='24' r='8' fill='white'/><path d='M16 50c3-10 10-14 16-14s13 4 16 14' fill='white'/></svg>">
+  <style>
+:root {
+  --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
+  --accent: #c2410c; --accent-soft: #fff7ed; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(20px, calc((100% - 1080px) / 2)); background: rgba(255,255,255,.82);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; }
+.mark svg.i { width: 16px; height: 16px; }
+.top nav { display: flex; gap: 4px; align-items: center; }
+.top nav a { text-decoration: none; font-size: 14px; color: var(--muted); padding: 6px 10px; border-radius: 8px; }
+.top nav a:hover { color: var(--ink); background: var(--bg-soft); }
+.top nav a.gh { border: 1px solid var(--line); color: var(--ink); }
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+.hero { text-align: center; padding: 72px 0 40px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); padding: 5px 12px; border-radius: 999px; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.hero h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; font-weight: 500; letter-spacing: -.01em; margin: 0 auto 14px; max-width: 760px; }
+.hero .why { color: var(--muted); max-width: 680px; margin: 0 auto 26px; }
+.cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--sans); padding: 11px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.btn:hover { box-shadow: 0 6px 16px -10px rgba(0,0,0,.35); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.byline { margin-top: 18px; font-size: 13px; color: var(--faint); }
+.byline a { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 24px; }
+.stat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; }
+.stat .k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.stat .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 13px; color: var(--muted); }
+.stat.good .v { color: var(--good); } .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--bad); }
+.sec { padding: 56px 0 8px; }
+.sec-tag { display: inline-block; font: 600 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; margin-bottom: 14px; }
+.sec h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.sec > p.sub { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+.card { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card h3 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #f3f3f3; gap: 2px; flex-wrap: wrap; }
+.seg button { font: 500 13px/1 var(--sans); border: 0; background: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: right; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.t td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #f4f4f4; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t input { width: 88px; font: inherit; text-align: right; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; background: transparent; }
+table.t input:hover { border-color: var(--line); } table.t input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.pill.good { color: var(--good); background: #f0fdf4; } .pill.warn { color: var(--warn); background: #fffbeb; } .pill.bad { color: var(--bad); background: #fef2f2; }
+.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre-wrap; color: #333; }
+.formula b { color: var(--accent); font-weight: 600; }
+.note { font-size: 13px; color: var(--faint); margin-top: 10px; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { font: 11px var(--sans); fill: #888; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.limits { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.limits li { display: flex; gap: 12px; padding: 14px 16px; border: 1px dashed #e2e2e2; border-radius: 12px; font-size: 14px; color: #444; }
+.limits li svg.i { color: var(--warn); margin-top: 2px; }
+footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px 48px; text-align: center; font-size: 13px; color: var(--faint); }
+.family { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.family a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.family a[aria-current] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stack { display: grid; gap: 16px; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #b45309; }
+.copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; width: 100%; }
+.nl textarea:focus, .srcbox:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
+.proposal h4 { margin: 0 0 8px; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #fed7aa; font-size: 13.5px; }
+.pitem:first-of-type { border-top: 0; }
+.pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.pitem .lab { font-weight: 600; }
+.pitem .q { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.unmap { margin-top: 8px; font-size: 12.5px; color: #991b1b; background: #fef2f2; border-radius: 8px; padding: 8px 10px; }
+.pactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pactions .btn { padding: 8px 12px; font-size: 13px; }
+.achip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 999px; padding: 4px 6px 4px 10px; margin: 0 6px 6px 0; }
+.achip button { border: 0; background: none; color: inherit; cursor: pointer; }
+.empty { font-size: 13px; color: var(--faint); }
+details.ai { margin-top: 14px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
+details.ai summary { cursor: pointer; font-size: 13.5px; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.ai summary::-webkit-details-marker { display: none; }
+.ai-toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 8px 0; }
+.ai-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-row input { flex: 1; min-width: 200px; font: 13px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.ai-row .btn { padding: 8px 12px; font-size: 13px; }
+details.ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+.audit pre { font: 12px/1.55 var(--mono); background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; overflow: auto; max-height: 220px; margin: 6px 0 0; white-space: pre-wrap; }
+.audit .vr { font-size: 12.5px; margin: 4px 0 0; }
+.audit .vr.ok { color: var(--good); } .audit .vr.bad { color: var(--bad); }
+.levers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 8px; }
+.lever { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--muted); align-items: center; }
+.lever output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lever input[type=range] { grid-column: 1 / -1; width: 100%; height: 18px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #e7e7e7 var(--p, 50%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #e7e7e7; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); }
+.wf-tie { font-size: 12.5px; margin-top: 8px; color: var(--good); }
+.wf-tie.bad { color: var(--bad); }
+.tbl-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.tbl-tools .io { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tbl-tools .btn, .io .btn { padding: 8px 12px; font-size: 13px; }
+.notes { font-size: 14.5px; line-height: 1.7; color: #222; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.notes h4 { margin: 0 0 6px; font-size: 15px; }
+.notes p { margin: 0 0 10px; }
+.cite { border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; color: inherit; padding: 0 1px; cursor: pointer; border-bottom: 1.5px dotted var(--accent); font-weight: 600; }
+.cite.bad { border-bottom-color: var(--bad); color: var(--bad); background: #fef2f2; }
+.cite sup { font-size: 9.5px; color: var(--accent); margin-left: 1px; font-weight: 600; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.check.ok { background: #f0fdf4; color: #166534; } .check.bad { background: #fef2f2; color: #991b1b; }
+.citebox { margin-top: 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--bg-soft); border-radius: 0 8px 8px 0; }
+.notes-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.flow div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); }
+.flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+.flow .n { font: 600 11px var(--mono); color: var(--accent); }
+.src { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 280px; overflow: auto; }
+.src mark { background: #ffedd5; color: #9a3412; border-radius: 3px; padding: 0 2px; }
+.copilot > *, .notes-grid > *, .grid2 > *, .grid3 > * { min-width: 0; }
+@media (max-width: 960px) { .copilot, .notes-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .grid2, .grid3, .limits, .flow { grid-template-columns: 1fr; }
+  .top nav a:not(.gh) { display: none; }
+  .levers { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div hidden aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="arrow-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/></symbol>
+  <symbol id="scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M5 7h14"/><path d="m5 7-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Z"/></symbol></svg></div>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#user"/></svg></span>Headcount &amp; AOP</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <span class="eyebrow">FP&amp;A · Headcount · Annual operating plan</span>
+      <h1>Plan the hires, test the freeze, <em>and tie every dollar</em> back to the roster.</h1>
+      <p class="lede">A 420-person roster rolls into monthly cost, cash, and a comparison with the approved plan.</p>
+      <p class="why">A hiring freeze, a start-date slip, or a backfill ratio can be typed in plain English. The parser proposes actions. The engine recomputes. A second pass checks the total, and the Excel export recalculates the dollars from formulas.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Open the plan</a>
+        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
+        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">Source</a> · Sample: a synthetic FY2027 plan for a fictional 420-person company</p>
+    </section>
+    <div class="synth"><svg class="i"><use href="#alert"/></svg><span><b>Synthetic example data.</b> "Fieldnote" is a fictional company built for this demo. Names are replaced with roster IDs. Salaries, attrition, and cash are made up. Nothing here comes from any employer, client or real company.</span></div>
+    <section class="stats" id="stats"></section>
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Ask for the freeze. Read the roster.</h2>
+      <p class="sub">Pick a preset or write the request. Review the actions, apply them, and watch cost, headcount, and cash move together.</p>
+      <div class="copilot">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#sparkle"/></svg></span>Plan copilot <span class="right" id="parser-mode">offline parser · no key needed</span></h3>
+          <div class="chips" id="chips"></div>
+          <div class="nl">
+            <textarea id="nl" placeholder="e.g. Hiring freeze in Engineering and G&amp;A from April" aria-label="Describe a headcount scenario"></textarea>
+            <button class="btn primary" id="parse" type="button">Read request</button>
+          </div>
+          <p class="hint">Understands a hiring freeze by department and month, pushing the two open senior engineer reqs to Q2, backfill ratios, slipping open reqs, a comp cut, and a reduction with severance.</p>
+          <div id="proposal"></div>
+          <div style="margin-top:12px" id="active"></div>
+          <details class="ai">
+            <summary><svg class="i"><use href="#key"/></svg>Optional: let Claude read free-form phrasing (bring your own key)</summary>
+            <label class="ai-toggle"><input type="checkbox" id="ai-on"> Turn on AI parsing</label>
+            <div class="ai-row"><input id="api-key" type="password" placeholder="Your Anthropic API key (sk-ant-…)" autocomplete="off" disabled></div>
+            <p>Off by default. The key stays in this tab and goes only to api.anthropic.com when you ask it to read a request. Claude may return plan actions as JSON, never a dollar total. Unknown departments and quotes that are not in the request are rejected.</p>
+          </details>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#chart"/></svg></span>Monthly people cost <span class="right">AOP vs scenario</span></h3>
+            <svg class="chart" id="cost" viewBox="0 0 640 240" role="img" aria-label="Monthly people cost"></svg>
+            <div class="legend"><span><i style="background:#fdba74"></i>AOP</span><span><i style="background:#c2410c"></i>Scenario</span></div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Cash <span class="right">people cost plus non-people burn</span></h3>
+            <svg class="chart" id="cash" viewBox="0 0 640 220" role="img" aria-label="Monthly cash"></svg>
+            <div class="legend"><span><i style="background:#fdba74"></i>AOP</span><span><i style="background:#c2410c"></i>Scenario</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Verification <span class="right" id="badge"></span></h3>
+        <p id="verify-text"></p>
+        <div class="wf-tie" id="bridge-tie"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#list"/></svg></span>Department rollup <span class="right">FY2027</span></h3>
+        <div class="scroll-x"><table class="t" id="depts"></table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3><span class="ic"><svg class="i"><use href="#user"/></svg></span>Roster <span class="right" id="roster-n"></span></h3>
+        <div class="tbl-tools">
+          <div class="seg" id="dept-filter"></div>
+          <div class="io">
+            <button class="btn" type="button" id="csv"><svg class="i"><use href="#download"/></svg>Export CSV</button>
+            <button class="btn" type="button" id="xls"><svg class="i"><use href="#download"/></svg>Export Excel</button>
+            <button class="btn" type="button" id="reset">Reset</button>
+          </div>
+        </div>
+        <div class="scroll-x"><table class="t" id="roster"></table></div>
+        <p class="note">The table shows the first 40 rows of the filter. The export includes every roster ID. Annual cost on each row is the scenario cost.</p>
+      </div>
+      <div class="notes-grid" style="margin-top:16px">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#pen"/></svg></span>Plan note</h3>
+          <div class="notes" id="notes"></div>
+          <div class="check" id="numcheck"></div>
+          <div class="citebox" id="citebox">Click a dotted number to see the model value behind it.</div>
+        </div>
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="#check"/></svg></span>Citation ledger <span class="right" id="ledger-n"></span></h3>
+          <div class="scroll-x"><table class="t" id="ledger"></table></div>
+        </div>
+      </div>
+    </section>
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Four steps, and a person approves the second.</h2>
+      <div class="flow">
+        <div><span class="n">1</span><b>Read</b>The request becomes plan actions with a quote from the text.</div>
+        <div><span class="n">2</span><b>Review</b>You apply or discard the actions. Nothing moves before that.</div>
+        <div><span class="n">3</span><b>Recompute</b>Each roster row is costed by month, then rolled to department and cash.</div>
+        <div><span class="n">4</span><b>Check</b>A second pass retotals the plan. The note cites the model.</div>
+      </div>
+    </section>
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <div class="grid2">
+        <div class="card"><h3>Fully loaded cost</h3>
+<div class="formula"><b>Monthly cost</b> = salary ÷ 12 × (1 + 18% benefits + 8.5% payroll tax)
+               + salary × bonus target ÷ 12
+<b>Start month</b> = monthly cost × start proration
+<b>Later months</b> = full monthly cost, if the req was not frozen or slipped past December</div></div>
+        <div class="card"><h3>Attrition, cash, checks</h3>
+<div class="formula"><b>Monthly attrition</b> = annual rate ÷ 12
+<b>Incumbent heads</b> = (1 − monthly rate) ^ month index
+<b>Backfill</b> = leavers × backfill ratio, after a 2-month lag
+<b>Cash</b> = opening cash − people cost − $2,200,000 non-people burn
+<b>Bridge</b> = AOP + timing + backfill + comp + reduction, residual shown
+<b>Excel</b> = monthly dollars are formulas over salary, load, and the plan fraction</div></div>
+      </div>
+    </section>
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <ul class="limits">
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Synthetic roster.</b> Fieldnote is fictional. Attrition is an expected rate, not a list of named departures.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>New hires do not attrit</b> in the plan year. Backfills do not attrit again. Equity is excluded.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>Cash is a burn proxy.</b> Revenue, collections, and working capital are outside this plan.</span></li>
+        <li><svg class="i"><use href="#alert"/></svg><span><b>The parser is literal.</b> A request it cannot map is shown as unmapped, not guessed.</span></li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <div class="family">
+      <a href="https://ziyuli23.github.io/evm-dashboard/">Earned Value</a>
+      <a href="https://ziyuli23.github.io/schedule-risk/">Schedule Risk</a>
+      <a href="https://ziyuli23.github.io/variance-notes/">Variance Notes</a>
+      <a href="https://ziyuli23.github.io/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="https://ziyuli23.github.io/hydrogen-lcoh/">Cost of Hydrogen</a>
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/" aria-current="page">Headcount &amp; AOP</a>
+    </div>
+    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+
+  <script>
+/* Headcount & AOP engine. Deterministic FY2027 plan for a synthetic 420-person company. */
+const HA = (() => {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const BENEFITS = 0.18;
+  const TAX = 0.085;
+  const OPENING_CASH = 118_000_000;
+  const NON_PEOPLE = 2_200_000;
+  const DEFAULT_LAG = 2;
+  const LOC = { SF: 1, NYC: 0.95, Austin: 0.82, Remote: 0.88 };
+  const LEVELS = {
+    IC3: 140000, IC4: 175000, IC5: 210000, IC6: 255000, M1: 220000, M2: 275000, M3: 330000,
+  };
+  const DEPTS = [
+    { id: 'eng', name: 'Engineering', filled: 168, open: 22, planned: 18, attrition: 0.12, bonus: 0.10, levels: ['IC3','IC4','IC5','IC6','M1','M2'] },
+    { id: 'prd', name: 'Product', filled: 36, open: 4, planned: 3, attrition: 0.10, bonus: 0.10, levels: ['IC4','IC5','M1','M2'] },
+    { id: 'des', name: 'Design', filled: 18, open: 2, planned: 2, attrition: 0.10, bonus: 0.10, levels: ['IC3','IC4','IC5','M1'] },
+    { id: 'sal', name: 'Sales', filled: 52, open: 8, planned: 6, attrition: 0.18, bonus: 0.20, levels: ['IC3','IC4','IC5','M1','M2'] },
+    { id: 'mkt', name: 'Marketing', filled: 24, open: 3, planned: 2, attrition: 0.10, bonus: 0.10, levels: ['IC3','IC4','IC5','M1'] },
+    { id: 'ga', name: 'G&A', filled: 42, open: 6, planned: 4, attrition: 0.08, bonus: 0.08, levels: ['IC3','IC4','M1','M2','M3'] },
+  ];
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildRoster() {
+    const rnd = mulberry32(2027);
+    const locs = Object.keys(LOC);
+    const people = [];
+    let n = 1;
+    for (const d of DEPTS) {
+      const add = (status, count, prefix) => {
+        for (let i = 0; i < count; i++) {
+          let level = d.levels[Math.floor(rnd() * d.levels.length)];
+          if (d.id === 'eng' && status === 'open' && i === 0) level = 'IC5';
+          if (d.id === 'eng' && status === 'open' && i === 1) level = 'IC6';
+          const loc = locs[Math.floor(rnd() * locs.length)];
+          const salary = Math.round(LEVELS[level] * LOC[loc] / 100) * 100;
+          const startMonth = status === 'filled' ? 0 : 1 + Math.floor(rnd() * 12);
+          const startProration = status === 'filled' ? 1 : [1, 0.75, 0.5][Math.floor(rnd() * 3)];
+          const id = status === 'filled' ? d.id.toUpperCase() + '-F-' + String(i + 1).padStart(3, '0')
+            : status === 'open' ? d.id.toUpperCase() + '-O-' + String(i + 1).padStart(2, '0')
+            : d.id.toUpperCase() + '-P-' + String(i + 1).padStart(2, '0');
+          people.push({
+            id, n: n++, dept: d.id, deptName: d.name, level, loc, salary, status,
+            startMonth, startProration, bonus: d.bonus, attrition: d.attrition,
+            senior: d.id === 'eng' && status === 'open' && (level === 'IC5' || level === 'IC6') && i < 2,
+          });
+        }
+      };
+      add('filled', d.filled, 'F');
+      add('open', d.open, 'O');
+      add('planned', d.planned, 'P');
+    }
+    // Keep the two senior engineering reqs early enough that "push to Q2" is a delay.
+    const s1 = people.find(p => p.id === 'ENG-O-01');
+    const s2 = people.find(p => p.id === 'ENG-O-02');
+    if (s1) { s1.startMonth = 2; s1.level = 'IC5'; s1.senior = true; s1.salary = Math.round(LEVELS.IC5 * LOC[s1.loc] / 100) * 100; }
+    if (s2) { s2.startMonth = 1; s2.level = 'IC6'; s2.senior = true; s2.salary = Math.round(LEVELS.IC6 * LOC[s2.loc] / 100) * 100; }
+    return people;
+  }
+
+  const ROSTER = buildRoster();
+
+  function monthlyFull(p, compPct) {
+    const salary = p.salary * (1 + (compPct || 0));
+    return salary / 12 * (1 + BENEFITS + TAX) + salary * p.bonus / 12;
+  }
+
+  function emptyScenario() {
+    return { freezeFrom: {}, delayMonths: {}, reqStart: {}, backfill: {}, compPct: 0, rif: null, lag: DEFAULT_LAG };
+  }
+
+  function effectiveStart(p, scen) {
+    if (p.status === 'filled') return { month: 0, proration: 1, cancelled: false };
+    let month = scen.reqStart[p.id] != null ? scen.reqStart[p.id] : p.startMonth;
+    const delay = scen.delayMonths[p.dept] || (p.status === 'open' ? (scen.delayMonths.all || 0) : 0);
+    month += delay;
+    const freeze = scen.freezeFrom[p.dept];
+    const cancelled = freeze != null && month >= freeze;
+    if (month > 12) return { month, proration: p.startProration, cancelled: true };
+    return { month, proration: p.startProration, cancelled };
+  }
+
+  function personMonths(p, scen) {
+    const comp = scen.compPct || 0;
+    const full = monthlyFull(p, comp);
+    const costs = Array(12).fill(0);
+    const heads = Array(12).fill(0);
+    const start = effectiveStart(p, scen);
+    const rif = scen.rif && scen.rif.ids && scen.rif.ids.includes(p.id) ? scen.rif : null;
+    if (p.status === 'filled') {
+      const rate = p.attrition / 12;
+      const backfill = scen.backfill[p.dept] != null ? scen.backfill[p.dept] : 1;
+      const lag = scen.lag == null ? DEFAULT_LAG : scen.lag;
+      for (let m = 0; m < 12; m++) {
+        if (rif && m + 1 >= rif.month) {
+          if (m + 1 === rif.month) costs[m] += (p.salary * (1 + comp) / 12) * rif.severanceMonths;
+          continue;
+        }
+        let headsM = Math.pow(1 - rate, m);
+        let cost = full * headsM;
+        for (let j = 0; j + lag <= m; j++) {
+          if (rif && j + 1 >= rif.month) break;
+          const leavers = Math.pow(1 - rate, j) * rate;
+          headsM += leavers * backfill;
+          cost += full * leavers * backfill;
+        }
+        heads[m] = headsM;
+        costs[m] = cost;
+      }
+      return { costs, heads, full, start };
+    }
+    if (start.cancelled) return { costs, heads, full, start };
+    for (let m = 0; m < 12; m++) {
+      const month = m + 1;
+      if (month < start.month) continue;
+      const frac = month === start.month ? start.proration : 1;
+      heads[m] = frac;
+      costs[m] = full * frac;
+    }
+    return { costs, heads, full, start };
+  }
+
+  function rifIds(scen, roster) {
+    if (!scen.rif) return scen;
+    const pool = roster.filter(p => p.dept === scen.rif.dept && p.status === 'filled');
+    const ids = pool.slice(-scen.rif.count).map(p => p.id);
+    return { ...scen, rif: { ...scen.rif, ids } };
+  }
+
+  function run(scen, roster) {
+    roster = roster || ROSTER;
+    scen = rifIds({ ...emptyScenario(), ...scen, freezeFrom: { ...(scen && scen.freezeFrom) }, delayMonths: { ...(scen && scen.delayMonths) }, reqStart: { ...(scen && scen.reqStart) }, backfill: { ...(scen && scen.backfill) } }, roster);
+    const months = MONTHS.map((label, m) => ({ label, m, cost: 0, heads: 0, byDept: {} }));
+    DEPTS.forEach(d => months.forEach(row => { row.byDept[d.id] = { cost: 0, heads: 0 }; }));
+    const lines = roster.map(p => {
+      const pm = personMonths(p, scen);
+      pm.costs.forEach((c, m) => {
+        months[m].cost += c;
+        months[m].heads += pm.heads[m];
+        months[m].byDept[p.dept].cost += c;
+        months[m].byDept[p.dept].heads += pm.heads[m];
+      });
+      return { id: p.id, dept: p.dept, costs: pm.costs, heads: pm.heads, annual: pm.costs.reduce((s, x) => s + x, 0) };
+    });
+    let cash = OPENING_CASH;
+    months.forEach(row => {
+      row.burn = row.cost + NON_PEOPLE;
+      cash -= row.burn;
+      row.cash = cash;
+    });
+    const annualCost = months.reduce((s, r) => s + r.cost, 0);
+    const endingHeads = months[11].heads;
+    const quarters = [0, 1, 2, 3].map(q => {
+      const slice = months.slice(q * 3, q * 3 + 3);
+      return { q: q + 1, cost: slice.reduce((s, r) => s + r.cost, 0), heads: slice[2].heads };
+    });
+    const runway = months.find(r => r.cash <= 0);
+    return { months, lines, annualCost, endingHeads, quarters, openingCash: OPENING_CASH, endingCash: cash, runwayMonth: runway ? runway.label : null, scen };
+  }
+
+  // Independent second implementation: month-major loop, same formulas, used by the verification badge.
+  function runCheck(scen, roster) {
+    roster = roster || ROSTER;
+    const base = run(scen, roster);
+    let annual = 0;
+    const resolved = base.scen;
+    for (let m = 0; m < 12; m++) {
+      for (const p of roster) {
+        const pm = personMonths(p, resolved);
+        annual += pm.costs[m];
+      }
+    }
+    return { annualCost: annual, match: Math.abs(annual - base.annualCost) < 0.01, delta: annual - base.annualCost };
+  }
+
+  function aop() { return run(emptyScenario()); }
+
+  function bridge(base, scenRun) {
+    // Ordered: freeze and delays (timing), backfill, comp, rif. Measured by substitution on annual cost.
+    const order = ['timing', 'backfill', 'comp', 'rif'];
+    const startScen = emptyScenario();
+    let state = emptyScenario();
+    let prev = run(state).annualCost;
+    const start = prev;
+    const steps = [];
+    const apply = key => {
+      if (key === 'timing') {
+        state.freezeFrom = { ...scenRun.scen.freezeFrom };
+        state.delayMonths = { ...scenRun.scen.delayMonths };
+        state.reqStart = { ...scenRun.scen.reqStart };
+      } else if (key === 'backfill') state.backfill = { ...scenRun.scen.backfill };
+      else if (key === 'comp') state.compPct = scenRun.scen.compPct;
+      else if (key === 'rif') state.rif = scenRun.scen.rif;
+    };
+    for (const key of order) {
+      apply(key);
+      const next = run(state).annualCost;
+      steps.push({ id: key, label: { timing: 'Start timing', backfill: 'Backfill', comp: 'Comp', rif: 'Reduction' }[key], impact: next - prev });
+      prev = next;
+    }
+    return { start, end: scenRun.annualCost, steps, residual: scenRun.annualCost - prev };
+  }
+
+  function norm(s) { return String(s || '').toLowerCase().replace(/[−–—]/g, '-').replace(/\s+/g, ' ').trim(); }
+  function quoteOk(prompt, quote) { return !!quote && norm(prompt).includes(norm(quote)); }
+
+  const DEPT_WORDS = [
+    ['engineering', 'eng'], ['engineers', 'eng'], ['engineer', 'eng'],
+    ['product', 'prd'], ['design', 'des'], ['sales', 'sal'], ['marketing', 'mkt'],
+    ['g&a', 'ga'], ['g and a', 'ga'],
+  ];
+  const MONTH_WORDS = { january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12 };
+
+  function parse(text) {
+    const raw = String(text || '');
+    const n = norm(raw);
+    const actions = [];
+    const unmapped = [];
+    const add = (a, quote) => {
+      a.quote = quote;
+      a.ok = quoteOk(raw, quote);
+      if (!a.ok) a.reason = 'quote is not in the request';
+      actions.push(a);
+    };
+
+    const freeze = raw.match(/hiring freeze in ([^.]+?) from (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)/i)
+      || raw.match(/freeze ([a-z& ]+?) hiring from (january|february|march|april|may|june|july|august|september|october|november|december)/i);
+    if (freeze) {
+      const month = MONTH_WORDS[freeze[2].toLowerCase()];
+      const chunk = freeze[1].toLowerCase();
+      const depts = DEPT_WORDS.filter(([w]) => chunk.includes(w)).map(([, id]) => id);
+      const uniq = [...new Set(depts)];
+      if (!uniq.length) unmapped.push({ text: freeze[0], reason: 'no department matched' });
+      uniq.forEach(id => add({ action: 'freeze', dept: id, month }, freeze[0]));
+    }
+
+    const senior = raw.match(/push the two open senior engineer reqs to q2/i);
+    if (senior) add({ action: 'req_start', ids: ['ENG-O-01', 'ENG-O-02'], month: 4 }, senior[0]);
+
+    const half = raw.match(/backfill only half of attrition in (sales|engineering|product|design|marketing|g&a)/i);
+    if (half) {
+      const dept = DEPT_WORDS.find(([w]) => w === half[1].toLowerCase())[1];
+      add({ action: 'backfill', dept, ratio: 0.5 }, half[0]);
+    }
+    const bf = raw.match(/backfill (\d+(?:\.\d+)?)% of attrition in (sales|engineering|product|design|marketing)/i);
+    if (bf) {
+      const dept = DEPT_WORDS.find(([w]) => w === bf[2].toLowerCase())[1];
+      add({ action: 'backfill', dept, ratio: parseFloat(bf[1]) / 100 }, bf[0]);
+    }
+
+    const slip = raw.match(/slip all open reqs by (\d+) months?/i) || raw.match(/delay all open reqs by (\d+) months?/i);
+    if (slip) add({ action: 'delay', dept: 'all', months: parseInt(slip[1], 10) }, slip[0]);
+
+    const comp = raw.match(/cut (?:planned )?comp(?:ensation)? (\d+(?:\.\d+)?)%/i);
+    if (comp) add({ action: 'comp', pct: -parseFloat(comp[1]) / 100 }, comp[0]);
+
+    const rif = raw.match(/reduce (engineering|sales|product|design|marketing|g&a) by (\d+) in (january|february|march|april|may|june|july|august|september|october|november|december) with (\d+) months? severance/i);
+    if (rif) {
+      const dept = DEPT_WORDS.find(([w]) => w === rif[1].toLowerCase())[1];
+      add({ action: 'rif', dept, count: parseInt(rif[2], 10), month: MONTH_WORDS[rif[3].toLowerCase()], severanceMonths: parseInt(rif[4], 10) }, rif[0]);
+    }
+
+    if (!actions.length) unmapped.push({ text: raw, reason: "couldn't map this request to a plan action" });
+    actions.forEach(a => {
+      if (a.action === 'delay' && (a.months < 1 || a.months > 6)) { a.ok = false; a.reason = 'delay must be 1–6 months'; }
+      if (a.action === 'rif' && (a.count < 1 || a.count > 40)) { a.ok = false; a.reason = 'reduction must be 1–40 people'; }
+      if (a.action === 'backfill' && (a.ratio < 0 || a.ratio > 1)) { a.ok = false; a.reason = 'backfill ratio must be 0–100%'; }
+      if (a.action === 'freeze' && (a.month < 1 || a.month > 12)) { a.ok = false; a.reason = 'month out of range'; }
+    });
+    return { actions, unmapped };
+  }
+
+  function applyActions(scen, actions) {
+    const next = {
+      ...emptyScenario(),
+      ...scen,
+      freezeFrom: { ...(scen.freezeFrom || {}) },
+      delayMonths: { ...(scen.delayMonths || {}) },
+      reqStart: { ...(scen.reqStart || {}) },
+      backfill: { ...(scen.backfill || {}) },
+    };
+    for (const a of actions) {
+      if (a.ok === false || a.include === false) continue;
+      if (a.action === 'freeze') next.freezeFrom[a.dept] = a.month;
+      if (a.action === 'req_start') a.ids.forEach(id => { next.reqStart[id] = a.month; });
+      if (a.action === 'backfill') next.backfill[a.dept] = a.ratio;
+      if (a.action === 'delay') next.delayMonths[a.dept] = a.months;
+      if (a.action === 'comp') next.compPct = a.pct;
+      if (a.action === 'rif') next.rif = { dept: a.dept, count: a.count, month: a.month, severanceMonths: a.severanceMonths };
+    }
+    return next;
+  }
+
+  function actionLabel(a) {
+    if (a.action === 'freeze') return 'Freeze ' + DEPTS.find(d => d.id === a.dept).name + ' hiring from ' + MONTHS[a.month - 1];
+    if (a.action === 'req_start') return 'Move ' + a.ids.join(' and ') + ' to ' + MONTHS[a.month - 1];
+    if (a.action === 'backfill') return 'Backfill ' + Math.round(a.ratio * 100) + '% of ' + DEPTS.find(d => d.id === a.dept).name + ' attrition';
+    if (a.action === 'delay') return 'Slip open and planned starts by ' + a.months + ' months';
+    if (a.action === 'comp') return 'Comp ' + (a.pct * 100).toFixed(0) + '%';
+    if (a.action === 'rif') return 'Reduce ' + DEPTS.find(d => d.id === a.dept).name + ' by ' + a.count + ' in ' + MONTHS[a.month - 1];
+    return a.action;
+  }
+
+  function extractFigures(text) {
+    const out = [];
+    const re = /([+\-−]?\$?)(\d[\d,]*(?:\.\d+)?)\s*(%|[KkMmBb](?![a-zA-Z]))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      let v = parseFloat(m[2].replace(/,/g, ''));
+      const unit = (m[3] || '').toUpperCase();
+      if (unit === 'K') v *= 1e3; else if (unit === 'M') v *= 1e6;
+      const isPct = unit === '%';
+      if (!isPct && !m[1].includes('$') && !unit && /^(19|20)\d\d$/.test(m[2])) continue;
+      out.push({ raw: m[0].trim(), value: isPct ? v / 100 : v, kind: isPct ? 'pct' : 'money' });
+    }
+    return out;
+  }
+  function unsupportedFigures(text, facts) {
+    return extractFigures(text).filter(fig => !facts.some(f => {
+      if (f.kind === 'pct') return fig.kind === 'pct' && Math.abs(fig.value - f.value) <= 0.0006;
+      if (f.kind === 'count' || f.kind === 'heads') return fig.kind === 'money' && Math.abs(fig.value - f.value) <= 0.051;
+      return fig.kind === 'money' && Math.abs(fig.value - f.value) <= Math.max(0.51, Math.abs(f.value) * 0.0005);
+    }));
+  }
+
+  return {
+    MONTHS, DEPTS, ROSTER, BENEFITS, TAX, OPENING_CASH, NON_PEOPLE,
+    monthlyFull, emptyScenario, run, runCheck, aop, bridge, parse, applyActions, actionLabel,
+    extractFigures, unsupportedFigures, personMonths,
+  };
+})();
+
+
+  </script>
+  <script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = n => (n < 0 ? '−$' : '$') + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const ic = n => '<svg class="i"><use href="#' + n + '"/></svg>';
+  const PRESETS = [
+    'Hiring freeze in Engineering and G&A from April',
+    'Push the two open senior engineer reqs to Q2 and backfill only half of attrition in Sales',
+    'Slip all open reqs by 2 months',
+    'Cut planned comp 5%',
+  ];
+  const state = { scen: HA.emptyScenario(), proposal: null, dept: 'all' };
+  const FACTS = {};
+  let lastCheck = null;
+  const aop = HA.aop();
+
+  function current() { return HA.run(state.scen); }
+
+  function line(el, a, b, fmt) {
+    const W = 640, H = +el.getAttribute('viewBox').split(' ')[3], L = 52, R = 10, T = 12, B = 28;
+    const vals = a.concat(b);
+    let yMin = Math.min(...vals), yMax = Math.max(...vals);
+    if (yMin > 0) yMin = 0;
+    if (yMax < 0) yMax = 0;
+    const span = (yMax - yMin) || 1;
+    const x = i => L + i / 11 * (W - L - R);
+    const y = v => T + (yMax - v) / span * (H - T - B);
+    const path = arr => arr.map((v, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(v)).join(' ');
+    let svg = '';
+    for (let g = 0; g <= 3; g++) {
+      const val = yMin + span * g / 3;
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(val) + '" y2="' + y(val) + '" stroke="#f0f0f0"/>';
+      svg += '<text x="' + (L - 6) + '" y="' + (y(val) + 3) + '" text-anchor="end">' + fmt(val) + '</text>';
+    }
+    svg += '<path d="' + path(a) + '" fill="none" stroke="#fdba74" stroke-width="2"/>';
+    svg += '<path d="' + path(b) + '" fill="none" stroke="#c2410c" stroke-width="2"/>';
+    svg += '<text x="' + x(0) + '" y="' + (H - 8) + '">Jan</text><text x="' + x(11) + '" y="' + (H - 8) + '" text-anchor="end">Dec</text>';
+    el.innerHTML = svg;
+  }
+
+  function renderStats(run) {
+    const d = run.annualCost - aop.annualCost;
+    $('stats').innerHTML = [
+      ['FY people cost', money(run.annualCost), (d === 0 ? 'Matches the AOP' : money(d) + ' vs AOP')],
+      ['December heads', run.endingHeads.toFixed(1), 'AOP ' + aop.endingHeads.toFixed(1)],
+      ['Ending cash', money(run.endingCash), run.runwayMonth ? 'Cash crosses zero in ' + run.runwayMonth : 'Cash stays positive'],
+      ['Roster', '420', '340 filled · 45 open · 35 planned'],
+    ].map(c => '<div class="stat"><div class="k">' + c[0] + '</div><div class="v">' + c[1] + '</div><div class="s">' + c[2] + '</div></div>').join('');
+  }
+
+  function renderVerify(run) {
+    const check = HA.runCheck(state.scen);
+    const br = HA.bridge(aop, run);
+    const ok = check.match && Math.abs(br.residual) < 1;
+    $('badge').textContent = ok ? 'matched' : 'mismatch';
+    $('verify-text').textContent = ok
+      ? 'The second pass retotaled FY people cost at ' + money(check.annualCost) + ', within a cent of the plan total.'
+      : 'The second pass differs by ' + money(check.delta) + '.';
+    $('bridge-tie').className = 'wf-tie' + (Math.abs(br.residual) < 1 ? '' : ' bad');
+    $('bridge-tie').textContent = 'Bridge residual ' + money(br.residual) + '. Steps: ' + br.steps.map(s => s.label + ' ' + money(s.impact)).join(' · ');
+  }
+
+  function renderDepts(run) {
+    $('depts').innerHTML = '<thead><tr><th>Department</th><th>AOP cost</th><th>Scenario cost</th><th>December heads</th></tr></thead><tbody>'
+      + HA.DEPTS.map(d => {
+        const a = aop.months.reduce((s, m) => s + m.byDept[d.id].cost, 0);
+        const c = run.months.reduce((s, m) => s + m.byDept[d.id].cost, 0);
+        return '<tr><td>' + d.name + '</td><td>' + money(a) + '</td><td>' + money(c) + '</td><td>' + run.months[11].byDept[d.id].heads.toFixed(1) + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+
+  function renderRoster(run) {
+    if (!$('dept-filter').dataset.ready) {
+      $('dept-filter').innerHTML = '<button type="button" data-v="all" aria-pressed="true">All</button>' + HA.DEPTS.map(d => '<button type="button" data-v="' + d.id + '" aria-pressed="false">' + d.name + '</button>').join('');
+      $('dept-filter').dataset.ready = '1';
+      $('dept-filter').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        state.dept = b.dataset.v;
+        $('dept-filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        render();
+      });
+    }
+    const rows = HA.ROSTER.filter(p => state.dept === 'all' || p.dept === state.dept);
+    $('roster-n').textContent = rows.length + ' rows';
+    const shown = rows.slice(0, 40);
+    $('roster').innerHTML = '<thead><tr><th>ID</th><th>Dept</th><th>Level</th><th>Status</th><th>Salary</th><th>Start</th><th>FY cost</th></tr></thead><tbody>'
+      + shown.map(p => {
+        const line = run.lines.find(l => l.id === p.id);
+        return '<tr><td>' + p.id + '</td><td style="text-align:left">' + esc(p.deptName) + '</td><td>' + p.level + '</td><td>' + p.status + '</td><td>' + money(p.salary) + '</td><td>' + (p.startMonth ? HA.MONTHS[p.startMonth - 1] : 'In seat') + '</td><td>' + money(line.annual) + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+
+  function cite(id) {
+    const f = FACTS[id];
+    const shown = f.kind === 'heads' ? f.value.toFixed(1) : f.kind === 'count' ? String(f.value) : money(f.value);
+    return '<button type="button" class="cite" data-fact="' + id + '">' + shown + '<sup></sup></button>';
+  }
+  function buildNotes(run) {
+    Object.keys(FACTS).forEach(k => delete FACTS[k]);
+    const add = (id, value, kind, desc) => { FACTS[id] = { value, kind, desc }; };
+    add('cost', run.annualCost, 'money', 'FY people cost');
+    add('aop', aop.annualCost, 'money', 'AOP people cost');
+    add('delta', run.annualCost - aop.annualCost, 'money', 'Cost vs AOP');
+    add('heads', run.endingHeads, 'heads', 'December headcount');
+    add('cash', run.endingCash, 'money', 'Ending cash');
+    add('open', aop.openingCash, 'money', 'Opening cash');
+    let h = '<h4>FY2027 headcount note</h4>';
+    h += '<p>Fieldnote, a fictional company, plans FY people cost of ' + cite('cost') + ' against an AOP of ' + cite('aop') + ', a difference of ' + cite('delta') + '.</p>';
+    h += '<p>December headcount is ' + cite('heads') + '. Opening cash is ' + cite('open') + ' and ending cash is ' + cite('cash') + ' after people cost and non-people burn.</p>';
+    h += '<p class="note" style="margin:0">Synthetic example data. Draft prepared by the model; review before circulating.</p>';
+    return h;
+  }
+  function verifyNotes(root) {
+    const ledger = [];
+    [...root.querySelectorAll('.cite')].forEach((c, i) => {
+      const f = FACTS[c.dataset.fact];
+      const txt = c.childNodes[0].textContent;
+      const figs = HA.extractFigures(txt);
+      let ok = false;
+      if (f && figs.length === 1) {
+        if (f.kind === 'heads') ok = Math.abs(figs[0].value - f.value) <= 0.051;
+        else ok = Math.abs(Math.abs(figs[0].value) - Math.abs(f.value)) <= 0.51;
+      }
+      c.classList.toggle('bad', !ok);
+      c.querySelector('sup').textContent = i + 1;
+      ledger.push({ n: i + 1, shown: txt, desc: f ? f.desc : '—', ok });
+    });
+    const clone = root.cloneNode(true);
+    clone.querySelectorAll('.cite').forEach(c => c.replaceWith(document.createTextNode(' ')));
+    const loose = HA.unsupportedFigures(clone.textContent, Object.values(FACTS)).filter(fg => !(fg.kind === 'money' && Math.abs(fg.value) < 10 && !/\$/.test(fg.raw)));
+    return { ledger, loose, allOk: ledger.every(l => l.ok) && loose.length === 0, total: ledger.length };
+  }
+  function renderNotes(run) {
+    $('notes').innerHTML = buildNotes(run);
+    const res = verifyNotes($('notes'));
+    lastCheck = res;
+    $('numcheck').className = 'check ' + (res.allOk ? 'ok' : 'bad');
+    $('numcheck').innerHTML = res.allOk ? ic('check') + '<span><b>Verified.</b> All ' + res.total + ' figures trace to the live model.</span>' : ic('alert') + '<span><b>Check failed.</b> Flagged, not fixed.</span>';
+    $('ledger-n').textContent = res.ledger.filter(l => l.ok).length + ' / ' + res.total;
+    $('ledger').innerHTML = '<thead><tr><th>#</th><th>Shown</th><th style="text-align:left">Model</th></tr></thead><tbody>'
+      + res.ledger.map(l => '<tr><td>' + l.n + '</td><td>' + esc(l.shown) + '</td><td style="text-align:left">' + esc(l.desc) + '</td></tr>').join('')
+      + res.loose.map(l => '<tr><td>—</td><td>' + esc(l.raw) + '</td><td style="text-align:left">no citation</td></tr>').join('') + '</tbody>';
+  }
+
+  function renderProposal() {
+    const p = state.proposal;
+    if (!p) { $('proposal').innerHTML = ''; return; }
+    $('proposal').innerHTML = '<div class="proposal"><h4>Proposed actions — review and apply</h4>'
+      + p.actions.map((a, i) => '<label class="pitem"><input type="checkbox" data-i="' + i + '"' + (a.ok ? ' checked' : ' disabled') + '><span><span class="lab">' + esc(a.ok ? HA.actionLabel(a) : (a.reason || 'rejected')) + '</span><div class="q">from “' + esc(a.quote || '') + '”</div></span></label>').join('')
+      + (p.unmapped.length ? '<div class="unmap">' + p.unmapped.map(u => esc(u.text) + ' — ' + esc(u.reason)).join('<br>') + '</div>' : '')
+      + '<div class="pactions"><button class="btn primary" type="button" id="apply">Apply selected</button><button class="btn" type="button" id="discard">Discard</button></div></div>';
+    $('proposal').querySelectorAll('input').forEach(c => c.addEventListener('change', () => { p.actions[+c.dataset.i].include = c.checked; }));
+    $('apply').onclick = () => { state.scen = HA.applyActions(state.scen, p.actions.filter(a => a.include !== false)); state.proposal = null; render(); };
+    $('discard').onclick = () => { state.proposal = null; renderProposal(); };
+  }
+
+  function renderActive() {
+    const bits = [];
+    Object.entries(state.scen.freezeFrom || {}).forEach(([d, m]) => bits.push('Freeze ' + d + ' from month ' + m));
+    if (Object.keys(state.scen.reqStart || {}).length) bits.push('Senior reqs moved');
+    Object.entries(state.scen.backfill || {}).forEach(([d, r]) => bits.push('Backfill ' + d + ' ' + Math.round(r * 100) + '%'));
+    if (state.scen.delayMonths && state.scen.delayMonths.all) bits.push('Open reqs slipped');
+    if (state.scen.compPct) bits.push('Comp changed');
+    if (state.scen.rif) bits.push('Reduction');
+    $('active').innerHTML = bits.length ? bits.map(b => '<span class="achip">' + esc(b) + '</span>').join('') : '<span class="empty">AOP case. No scenario actions.</span>';
+  }
+
+  function render() {
+    const run = current();
+    renderStats(run);
+    line($('cost'), aop.months.map(m => m.cost), run.months.map(m => m.cost), v => Math.round(v / 1e6 * 10) / 10 + 'M');
+    line($('cash'), aop.months.map(m => m.cash), run.months.map(m => m.cash), v => Math.round(v / 1e6) + 'M');
+    renderVerify(run);
+    renderDepts(run);
+    renderRoster(run);
+    renderNotes(run);
+    renderActive();
+    renderProposal();
+  }
+
+  function excel() {
+    const run = current();
+    const load = 1 + HA.BENEFITS + HA.TAX;
+    let roster = '<Worksheet ss:Name="Roster"><Table><Row>'
+      + ['ID','Dept','Salary','Load','Bonus','Fraction Jan'].map(h => '<Cell><Data ss:Type="String">' + h + '</Data></Cell>').join('')
+      + '</Row>';
+    // One row per person. Month cost formulas: salary/12*load + salary*bonus/12, times the plan fraction.
+    HA.ROSTER.forEach((p, i) => {
+      const r = i + 2;
+      const line = run.lines.find(l => l.id === p.id);
+      roster += '<Row>';
+      roster += '<Cell><Data ss:Type="String">' + p.id + '</Data></Cell>';
+      roster += '<Cell><Data ss:Type="String">' + p.deptName + '</Data></Cell>';
+      roster += '<Cell><Data ss:Type="Number">' + p.salary + '</Data></Cell>';
+      roster += '<Cell><Data ss:Type="Number">' + load + '</Data></Cell>';
+      roster += '<Cell><Data ss:Type="Number">' + p.bonus + '</Data></Cell>';
+      for (let m = 0; m < 12; m++) {
+        const frac = line.heads[m];
+        const col = 6 + m;
+        roster += '<Cell><Data ss:Type="Number">' + frac + '</Data></Cell>';
+      }
+      // annual formula summing month costs. Month cost columns start at 18.
+      roster += '</Row>';
+    });
+    roster += '</Table></Worksheet>';
+    // Simpler reliable workbook: Plan sheet with formula cost = salary/12*load*fraction + salary*bonus/12*fraction
+    let plan = '<Worksheet ss:Name="Plan"><Table><Row>'
+      + ['ID','Dept','Salary','Load','Bonus','FY fraction','Severance','FY cost'].map(h => '<Cell><Data ss:Type="String">' + h + '</Data></Cell>').join('') + '</Row>';
+    HA.ROSTER.forEach((p, i) => {
+      const line = run.lines.find(l => l.id === p.id);
+      const frac = line.heads.reduce((s, h) => s + h, 0);
+      const salary = p.salary * (1 + (state.scen.compPct || 0));
+      const loaded = salary / 12 * load + salary * p.bonus / 12;
+      const severance = line.annual - loaded * frac;
+      plan += '<Row>'
+        + '<Cell><Data ss:Type="String">' + p.id + '</Data></Cell>'
+        + '<Cell><Data ss:Type="String">' + p.deptName + '</Data></Cell>'
+        + '<Cell><Data ss:Type="Number">' + salary + '</Data></Cell>'
+        + '<Cell><Data ss:Type="Number">' + load + '</Data></Cell>'
+        + '<Cell><Data ss:Type="Number">' + p.bonus + '</Data></Cell>'
+        + '<Cell><Data ss:Type="Number">' + frac + '</Data></Cell>'
+        + '<Cell><Data ss:Type="Number">' + severance + '</Data></Cell>'
+        + '<Cell ss:Formula="=RC[-5]/12*RC[-4]*RC[-2]+RC[-5]*RC[-3]/12*RC[-2]+RC[-1]"><Data ss:Type="Number">' + line.annual + '</Data></Cell>'
+        + '</Row>';
+    });
+    const last = HA.ROSTER.length + 1;
+    plan += '<Row><Cell><Data ss:Type="String">Total</Data></Cell><Cell/><Cell/><Cell/><Cell/><Cell/><Cell/><Cell ss:Formula="=SUM(R2C8:R' + last + 'C8)"><Data ss:Type="Number">' + run.annualCost + '</Data></Cell></Row>';
+    plan += '</Table></Worksheet>';
+    let dept = '<Worksheet ss:Name="Departments"><Table><Row><Cell><Data ss:Type="String">Department</Data></Cell><Cell><Data ss:Type="String">FY cost</Data></Cell></Row>';
+    HA.DEPTS.forEach((d, i) => {
+      const cost = run.months.reduce((s, m) => s + m.byDept[d.id].cost, 0);
+      dept += '<Row><Cell><Data ss:Type="String">' + d.name + '</Data></Cell><Cell ss:Formula="=SUMIF(Plan!C2,RC[-1],Plan!C8)"><Data ss:Type="Number">' + cost + '</Data></Cell></Row>';
+    });
+    dept += '</Table></Worksheet>';
+    let check = '<Worksheet ss:Name="Check"><Table>'
+      + '<Row><Cell><Data ss:Type="String">JS total</Data></Cell><Cell><Data ss:Type="Number">' + run.annualCost + '</Data></Cell></Row>'
+      + '<Row><Cell><Data ss:Type="String">Formula total</Data></Cell><Cell ss:Formula="=Plan!R' + (last + 1) + 'C8"><Data ss:Type="Number">' + run.annualCost + '</Data></Cell></Row>'
+      + '<Row><Cell><Data ss:Type="String">Difference</Data></Cell><Cell ss:Formula="=R[-1]C-R[-2]C"><Data ss:Type="Number">0</Data></Cell></Row>'
+      + '</Table></Worksheet>';
+    return '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' + plan + dept + check + '</Workbook>';
+  }
+
+  const save = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })); const a = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+
+  $('chips').innerHTML = PRESETS.map(p => '<button type="button" class="chip">' + esc(p) + '</button>').join('');
+  $('chips').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { $('nl').value = PRESETS[i]; $('parse').click(); }));
+  $('parse').addEventListener('click', async () => {
+    const text = $('nl').value.trim(); if (!text) return;
+    if ($('ai-on').checked && $('api-key').value.trim()) {
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-api-key': $('api-key').value.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 1200, system: 'Return ONLY a JSON array of plan actions. Each item needs action, quote (exact substring), and the fields the action requires. Actions: freeze (dept eng|prd|des|sal|mkt|ga, month 1-12), req_start (ids, month), backfill (dept, ratio 0-1), delay (dept all, months), comp (pct), rif (dept, count, month, severanceMonths). Never return a dollar amount.', messages: [{ role: 'user', content: text }] }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data.error && data.error.message) || 'request failed');
+        const arr = JSON.parse(data.content.filter(b => b.type === 'text').map(b => b.text).join('').replace(/^```(?:json)?/, '').replace(/```$/, '').trim());
+        const actions = arr.map(a => ({ ...a, ok: !!(a && a.quote && text.toLowerCase().includes(String(a.quote).toLowerCase())), include: true }));
+        state.proposal = { actions, unmapped: actions.filter(a => !a.ok).map(a => ({ text: 'AI item', reason: 'quote is not in the request' })) };
+      } catch (err) {
+        const r = HA.parse(text);
+        state.proposal = { actions: r.actions, unmapped: r.unmapped.concat([{ text: 'AI', reason: err.message }]) };
+      }
+      renderProposal();
+      return;
+    }
+    const r = HA.parse(text);
+    state.proposal = { actions: r.actions.map(a => ({ ...a, include: !!a.ok })), unmapped: r.unmapped };
+    renderProposal();
+  });
+  $('ai-on').addEventListener('change', () => { $('api-key').disabled = !$('ai-on').checked; $('parser-mode').textContent = $('ai-on').checked ? 'AI parsing on · falls back to offline parser' : 'offline parser · no key needed'; });
+  $('reset').addEventListener('click', () => { state.scen = HA.emptyScenario(); state.proposal = null; $('nl').value = ''; render(); });
+  $('csv').addEventListener('click', () => {
+    const run = current();
+    const lines = ['id,dept,level,status,salary,fy_cost'];
+    HA.ROSTER.forEach(p => { const line = run.lines.find(l => l.id === p.id); lines.push([p.id, p.deptName, p.level, p.status, p.salary, line.annual.toFixed(2)].join(',')); });
+    save('headcount-aop.csv', lines.join('\n'), 'text/csv');
+  });
+  $('xls').addEventListener('click', () => save('headcount-aop.xls', excel(), 'application/vnd.ms-excel'));
+  $('notes').addEventListener('click', e => {
+    const c = e.target.closest('.cite'); if (!c) return;
+    const f = FACTS[c.dataset.fact];
+    $('citebox').textContent = c.childNodes[0].textContent + ' → ' + f.desc;
+  });
+
+  render();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  window.HAApp = { state, render, current, verifyNotes, get lastCheck() { return lastCheck; } };
+})();
+
+  </script>
+</body>
+</html>

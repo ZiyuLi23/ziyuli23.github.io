@@ -1,4 +1,4 @@
-// Case-study drawer for the five Side A projects. Content lives in the page.
+// Case-study drawer for the Side A projects. Content lives in the page.
 (() => {
   const drawer = document.getElementById('case-drawer');
   if (!drawer) return;
