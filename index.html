@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>document.documentElement.classList.add('js')</script>
-  <title>Zoe Li — Program Finance &amp; Cost Controls</title>
-  <meta name="description" content="Zoe Li — program finance and cost controls, Los Angeles.">
+  <title>Zoe Li — Program Finance &amp; AI-assisted FP&amp;A</title>
+  <meta name="description" content="Zoe Li — program finance and cost controls at RTX, and AI-assisted FP&amp;A models where the math stays deterministic and every number is checked.">
   <link rel="canonical" href="https://ziyuli23.github.io/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Zoe Li — Program Finance &amp; Cost Controls">
-  <meta property="og:description" content="Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.">
+  <meta property="og:title" content="Zoe Li — Program Finance &amp; AI-assisted FP&amp;A">
+  <meta property="og:description" content="Program finance at RTX, plus AI-assisted FP&amp;A models where the math stays deterministic and every number is checked.">
   <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
   <meta property="og:url" content="https://ziyuli23.github.io/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Zoe Li — Program Finance &amp; Cost Controls">
-  <meta name="twitter:description" content="Program finance and cost controls at RTX. M.A. Quantitative Economics, UCLA.">
+  <meta name="twitter:title" content="Zoe Li — Program Finance &amp; AI-assisted FP&amp;A">
+  <meta name="twitter:description" content="Program finance at RTX, plus AI-assisted FP&amp;A models where the math stays deterministic and every number is checked.">
   <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <div class="top-fade" aria-hidden="true"></div>
@@ -32,9 +32,6 @@
 
   <div class="stage">
   <main class="page" id="page">
-
-    <!-- ===================== A · Professional ===================== -->
-    <article id="side-a">
       <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
           <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></symbol>
@@ -61,13 +58,20 @@
         </defs>
       </svg>
 
+    <!-- ===================== A · Professional ===================== -->
+    <article id="side-a">
+
       <header class="hero-a">
         <div>
           <h1>Zoe Li</h1>
           <p class="email"><a href="mailto:ziyul@g.ucla.edu">ziyul@g.ucla.edu</a> · <a href="https://www.linkedin.com/in/ziyuli23" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/ZiyuLi23" target="_blank" rel="noopener">GitHub</a></p>
-          <p class="summary">Program finance and cost controls at RTX. Models built by hand, with a little help from AI.</p>
+          <p class="summary">Program finance and cost controls at RTX. I also build AI-assisted FP&amp;A models where the math stays deterministic and every number is checked.</p>
+          <p class="hero-jump"><a href="#projects">See the FP&amp;A demos ↓</a></p>
         </div>
-        <img class="portrait" src="img/zoe-grad.jpg" width="880" height="1100" alt="Zoe Li in UCLA graduation cap and gown">
+        <picture>
+          <source srcset="img/zoe-grad.webp" type="image/webp">
+          <img class="portrait" src="img/zoe-grad.jpg" width="880" height="1100" alt="Zoe Li in UCLA graduation cap and gown">
+        </picture>
       </header>
 
       <h2>Experience</h2>
@@ -127,8 +131,10 @@
       </div>
 
       <h2 id="projects">Projects</h2>
-      <div class="projs reveal">
-        <article class="proj" style="--c:#4338ca;--cs:#eef2ff">
+      <div class="reveal" id="project-groups">
+      <h3 class="proj-group">Featured — AI-assisted FP&amp;A</h3>
+      <div class="projs">
+        <article class="proj featured">
           <span class="pi"><svg><use href="#i-chart"/></svg></span>
           <div class="pt">
             <b>Forecast Copilot</b>
@@ -137,11 +143,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="forecast" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/forecast-copilot/">Live</a>
+            <a href="/forecast-copilot/">Live</a>
             <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#be123c;--cs:#fff1f2">
+        <article class="proj featured">
           <span class="pi"><svg><use href="#i-bolt"/></svg></span>
           <div class="pt">
             <b>Inference Margin</b>
@@ -150,11 +156,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="inference" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/inference-margin/">Live</a>
+            <a href="/inference-margin/">Live</a>
             <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#047857;--cs:#ecfdf5">
+        <article class="proj featured">
           <span class="pi"><svg><use href="#i-shield"/></svg></span>
           <div class="pt">
             <b>Accrual Detective</b>
@@ -163,11 +169,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="accrual" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/accrual-detective/">Live</a>
+            <a href="/accrual-detective/">Live</a>
             <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/accrual-detective">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#c2410c;--cs:#fff7ed">
+        <article class="proj featured">
           <span class="pi"><svg><use href="#i-sign"/></svg></span>
           <div class="pt">
             <b>Headcount &amp; AOP</b>
@@ -176,11 +182,15 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="headcount" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/headcount-aop/">Live</a>
+            <a href="/headcount-aop/">Live</a>
             <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#1d4ed8;--cs:#eff6ff">
+      </div>
+
+      <h3 class="proj-group">Program controls</h3>
+      <div class="projs">
+        <article class="proj">
           <span class="pi"><svg><use href="#i-gauge"/></svg></span>
           <div class="pt">
             <b>Earned Value</b>
@@ -189,11 +199,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="evm" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/evm-dashboard/">Live</a>
+            <a href="/evm-dashboard/">Live</a>
             <a href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#7c3aed;--cs:#f5f3ff">
+        <article class="proj">
           <span class="pi"><svg><use href="#i-dice"/></svg></span>
           <div class="pt">
             <b>Schedule Risk</b>
@@ -202,11 +212,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="risk" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/schedule-risk/">Live</a>
+            <a href="/schedule-risk/">Live</a>
             <a href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#b45309;--cs:#fffbeb">
+        <article class="proj">
           <span class="pi"><svg><use href="#i-pen"/></svg></span>
           <div class="pt">
             <b>Variance Notes</b>
@@ -215,11 +225,15 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="variance" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/variance-notes/">Live</a>
+            <a href="/variance-notes/">Live</a>
             <a href="https://github.com/ZiyuLi23/variance-notes">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#0f766e;--cs:#f0fdfa">
+      </div>
+
+      <h3 class="proj-group">Other</h3>
+      <div class="projs">
+        <article class="proj">
           <span class="pi"><svg><use href="#i-home"/></svg></span>
           <div class="pt">
             <b>Kitchen-Table Finance</b>
@@ -228,11 +242,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="kitchen" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/kitchen-table-finance/">Live</a>
+            <a href="/kitchen-table-finance/">Live</a>
             <a href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a>
           </span>
         </article>
-        <article class="proj" style="--c:#0e7490;--cs:#ecfeff">
+        <article class="proj">
           <span class="pi"><svg><use href="#i-drop"/></svg></span>
           <div class="pt">
             <b>Cost of Hydrogen</b>
@@ -241,10 +255,11 @@
           </div>
           <span class="pl">
             <button type="button" class="case-open" data-case="hydrogen" aria-haspopup="dialog">Case study</button>
-            <a href="https://ziyuli23.github.io/hydrogen-lcoh/">Live</a>
+            <a href="/hydrogen-lcoh/">Live</a>
             <a href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a>
           </span>
         </article>
+      </div>
       </div>
 
       <h2>Tools</h2>
@@ -256,72 +271,40 @@
         <li><svg><use href="#i-bot"/></svg>LLM agents</li>
         <li><svg><use href="#i-lambda"/></svg>Lean 4</li>
       </ul>
+      <p class="intro tools-note">The program calculators now live with the <a href="#projects">projects</a>: earned value, variance notes, and the FP&amp;A demos.</p>
+
+      <p class="turn"><button type="button" data-go="b">Flip to side B · Personal →</button></p>
+    </article>
+
+    <!-- ===================== B · Personal ===================== -->
+    <article id="side-b" hidden>
+      <header>
+        <p class="name">Zoe Li</p>
+        <p class="summary">Off the clock: long drives out of LA, the coast, and a very good dog.</p>
+      </header>
+
+      <figure class="photo">
+        <img src="img/zoe.jpg" width="840" height="1050" loading="lazy" alt="Zoe crouching on a beach with a black-and-white dog, waves and rocks behind them">
+      </figure>
+
+      <h2>Places</h2>
+      <p class="intro">Small 3D models of places I've been. Drag to turn them.</p>
+      <div class="places" id="places"></div>
+
+      <h2 id="trips-h">Road trips</h2>
+      <p class="intro">Four cross-country drives, every one out of Los Angeles and back. Same three people, same dog.</p>
+
+      <div class="chips" role="group" aria-label="Highlight one trip">
+        <button type="button" aria-pressed="true" data-year="all">All</button>
+      </div>
+      <div id="map" role="region" aria-label="Map of road trips and places. Every stop is also listed below."></div>
+      <p class="map-note">Black rings mark the 3D places. Select a place or a stop for the note.</p>
+
+      <ol class="trips"></ol>
+
       <h2>Little tools</h2>
-      <div class="reveal" id="little-tools">
-      <div class="tool-tabs" role="tablist" aria-label="Little tools">
-        <button type="button" role="tab" id="tab-finance" aria-controls="tools-finance" aria-selected="true">Program Finance</button>
-        <button type="button" role="tab" id="tab-personal" aria-controls="tools-personal" aria-selected="false" tabindex="-1">Personal</button>
-      </div>
-
-      <div class="tools-grid" id="tools-finance" role="tabpanel" aria-labelledby="tab-finance">
-        <section class="tool tool-wide" id="t-eac">
-          <div class="tool-head"><span class="ic ic-ink"><svg><use href="#i-gauge"/></svg></span><div><h3>EAC / CPI</h3><p>Is the program earning its keep, and what will it cost?</p></div></div>
-          <div class="tool-body">
-            <div class="sliders">
-              <label>BAC <output></output><input type="range" name="bac" min="1000000" max="50000000" step="100000" value="12000000"></label>
-              <label>EV <output></output><input type="range" name="ev" min="0" max="50000000" step="100000" value="6200000"></label>
-              <label>AC <output></output><input type="range" name="ac" min="0" max="50000000" step="100000" value="6800000"></label>
-              <label>PV <output></output><input type="range" name="pv" min="0" max="50000000" step="100000" value="6600000"></label>
-            </div>
-            <div class="result">
-              <p class="big" data-out="cpi">0.00</p>
-              <p class="sub">CPI · dollars of work per dollar spent</p>
-              <div class="meters">
-                <div class="meter-row"><span>CPI</span><div class="meter"><i data-out="cpiBar"></i></div><b data-out="cpiTick">1.00 = plan</b></div>
-                <div class="meter-row"><span>SPI</span><div class="meter"><i data-out="spiBar"></i></div><b data-out="spi">0.00</b></div>
-              </div>
-              <div class="eac-grid">
-                <span>Cost variance <b data-out="cv">$0</b></span>
-                <span>Schedule variance <b data-out="sv">$0</b></span>
-                <span>EAC · BAC / CPI <b data-out="eac1">$0</b></span>
-                <span>EAC · AC + (BAC − EV) <b data-out="eac2">$0</b></span>
-              </div>
-              <p class="sub" data-out="note">Sample figures, not a live program.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="tool tool-wide" id="t-sens">
-          <div class="tool-head"><span class="ic ic-ink"><svg><use href="#i-chart"/></svg></span><div><h3>Variance &amp; sensitivity</h3><p>Which driver moved operating income?</p></div></div>
-          <div class="tool-body">
-            <div class="sliders">
-              <label>Budget volume <output></output><input type="range" name="qb" min="1000" max="20000" step="100" value="10000"></label>
-              <label>Actual volume <output></output><input type="range" name="qa" min="1000" max="20000" step="100" value="9200"></label>
-              <label>Budget price <output></output><input type="range" name="pb" min="10" max="100" step="1" value="50"></label>
-              <label>Actual price <output></output><input type="range" name="pa" min="10" max="100" step="1" value="53"></label>
-              <label>Budget unit cost <output></output><input type="range" name="cb" min="5" max="80" step="1" value="32"></label>
-              <label>Actual unit cost <output></output><input type="range" name="ca" min="5" max="80" step="1" value="34"></label>
-            </div>
-            <div class="result">
-              <p class="big" data-out="total">$0</p>
-              <p class="sub">operating-income variance · <span data-out="lead">Volume dominates.</span></p>
-              <div class="chips-row">
-                <span>Budget OI <b data-out="budget">$0</b></span>
-                <span>Actual OI <b data-out="actual">$0</b></span>
-              </div>
-              <div class="bridge">
-                <div class="bridge-row"><span>Volume</span><b data-out="vol">$0</b><div class="track"><i data-out="volBar"></i></div></div>
-                <div class="bridge-row"><span>Rate / price</span><b data-out="rate">$0</b><div class="track"><i data-out="rateBar"></i></div></div>
-                <div class="bridge-row"><span>Cost / efficiency</span><b data-out="cost">$0</b><div class="track"><i data-out="costBar"></i></div></div>
-              </div>
-              <p class="sub">Illustrative units. Volume uses budget margin; price and cost use actual volume.</p>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="tools-grid" id="tools-personal" role="tabpanel" aria-labelledby="tab-personal" hidden>
-
+      <p class="intro">A few household calculators. Sample inputs, not advice.</p>
+      <div class="tools-grid" id="tools-personal">
         <section class="tool tool-wide" id="t-retire">
           <div class="tool-head"><span class="ic ic-green"><svg><use href="#i-sun"/></svg></span><div><h3>Retirement</h3><p>How big does the nest egg get?</p></div></div>
           <div class="tool-body">
@@ -362,38 +345,7 @@
           <div class="split"><i data-out="pbar"></i></div>
           <p class="legend"><span><i class="k1"></i>Principal <b data-out="prin"></b></span><span><i class="k2"></i>Interest <b data-out="int"></b></span></p>
         </section>
-
       </div>
-      </div>
-
-      <p class="turn"><button type="button" data-go="b">Flip to side B · Personal →</button></p>
-    </article>
-
-    <!-- ===================== B · Personal ===================== -->
-    <article id="side-b" hidden>
-      <header>
-        <p class="name">Zoe Li</p>
-        <p class="summary">Off the clock: long drives out of LA, the coast, and a very good dog.</p>
-      </header>
-
-      <figure class="photo">
-        <img src="img/zoe.jpg" width="840" height="1050" loading="lazy" alt="Zoe crouching on a beach with a black-and-white dog, waves and rocks behind them">
-      </figure>
-
-      <h2>Places</h2>
-      <p class="intro">Small 3D models of places I've been. Drag to turn them.</p>
-      <div class="places" id="places"></div>
-
-      <h2 id="trips-h">Road trips</h2>
-      <p class="intro">Four cross-country drives, every one out of Los Angeles and back. Same three people, same dog.</p>
-
-      <div class="chips" role="group" aria-label="Highlight one trip">
-        <button type="button" aria-pressed="true" data-year="all">All</button>
-      </div>
-      <div id="map" role="region" aria-label="Map of road trips and places. Every stop is also listed below."></div>
-      <p class="map-note">Black rings mark the 3D places. Select a place or a stop for the note.</p>
-
-      <ol class="trips"></ol>
 
       <p class="turn"><button type="button" data-go="a">← Flip to side A · Professional</button></p>
     </article>
@@ -401,9 +353,9 @@
   </div>
 
   <script src="trips.js?v=5"></script>
-  <script src="tools.js?v=3" defer></script>
-  <script src="cases.js?v=1" defer></script>
-  <script src="pet.js?v=5" defer></script>
+  <script src="tools.js?v=4" defer></script>
+  <script src="cases.js?v=2" defer></script>
+  <script src="pet.js?v=6" defer></script>
   <script>
     let mapReady = false;
 
@@ -618,7 +570,28 @@
       }, 300);
     }
     document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+    function scrollToHash() {
+      const id = (location.hash || '').slice(1);
+      if (!id || id === 'b') return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      const scroller = document.documentElement.classList.contains('js') ? stage : window;
+      const top = el.getBoundingClientRect().top - (scroller === window ? 0 : stage.getBoundingClientRect().top) + (scroller === window ? window.scrollY : stage.scrollTop) - 88;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    }
     render(location.hash === '#b' ? 'b' : 'a');
+    if (location.hash && location.hash !== '#b') requestAnimationFrame(scrollToHash);
+    addEventListener('hashchange', () => {
+      if (location.hash === '#b') go('b');
+      else { if (current !== 'a') go('a'); scrollToHash(); }
+    });
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href="#projects"]');
+      if (!a) return;
+      e.preventDefault();
+      history.replaceState(null, '', '#projects');
+      scrollToHash();
+    });
   </script>
 
   <article class="case-src" id="case-forecast" data-title="Forecast Copilot">
@@ -627,11 +600,14 @@
     <h4>Problem and approach</h4>
     <p>A rolling forecast has to show the walk from the last case, not just a new total. Plain English becomes driver changes a person reviews. A deterministic model rebuilds ARR, revenue, EBITDA, cash, and runway. The language layer never does the arithmetic.</p>
     <h4>Core formulas</h4>
-    <pre class="formulas">Ending ARR = Beginning + New + Expansion − Churned
+    <pre class="formulas">Ending ARR = Beginning + New
+  + Expansion − Churned
 Subscription = (Beginning ARR + Ending ARR) / 2 / 12
-EBITDA = Revenue − COGS − (R&amp;D + S&amp;M + G&amp;A)
+EBITDA = Revenue − COGS
+  − (R&amp;D + S&amp;M + G&amp;A)
 Runway = Cash / average monthly net burn
-Bridge: base + Σ driver steps + residual = scenario</pre>
+Bridge: base + Σ driver steps
+  + residual = scenario</pre>
     <h4>What the tool lets you explore</h4>
     <ul>
       <li>Type a scenario or move a driver lever, then review the proposed changes before they apply.</li>
@@ -647,11 +623,15 @@ Bridge: base + Σ driver steps + residual = scenario</pre>
     <h4>Problem and approach</h4>
     <p>Seat price hides token cost, cache, retries, and the free tier. The model prices each plan, costs hosted tokens by model, and compares that with self-hosted GPU hours. A pasted rate card enters the model only after every number is cited and accepted.</p>
     <h4>Core formulas</h4>
-    <pre class="formulas">Hosted cost = Σ tokens × rate × (1 − cache) × (1 + retry)
-GPU hours = served tokens ÷ (throughput × 3,600 × utilization)
+    <pre class="formulas">Hosted cost = Σ tokens × rate
+  × (1 − cache) × (1 + retry)
+GPU hours = served tokens
+  ÷ (throughput × 3,600 × utilization)
 Gross margin = (revenue − COGS) / revenue
-Enterprise revenue = platform fee + max(commit, metered usage)
-Bridge: base + price + mix + cache + rate + capacity = scenario</pre>
+Enterprise revenue = platform fee
+  + max(commit, metered usage)
+Bridge: base + price + mix + cache
+  + rate + capacity = scenario</pre>
     <h4>What the tool lets you explore</h4>
     <ul>
       <li>Edit December usage, route Pro traffic, and change cache or token rates.</li>
@@ -687,11 +667,14 @@ Severity = exposure × rule weight</pre>
     <h4>Problem and approach</h4>
     <p>Headcount is the largest opex line, and a freeze only matters if every dollar still ties to a roster row. The plan costs each person by month, applies attrition and backfill as expected rates, and rolls the result to department, cash, and the AOP.</p>
     <h4>Core formulas</h4>
-    <pre class="formulas">Monthly cost = salary / 12 × (1 + benefits + payroll tax) + salary × bonus / 12
+    <pre class="formulas">Monthly cost = salary / 12
+  × (1 + benefits + payroll tax)
+  + salary × bonus / 12
 Start month = monthly cost × start proration
 Incumbent heads = (1 − monthly attrition) ^ month
 Backfill = leavers × backfill ratio, after the lag
-Cash = opening cash − people cost − non-people burn</pre>
+Cash = opening cash − people cost
+  − non-people burn</pre>
     <h4>What the tool lets you explore</h4>
     <ul>
       <li>Ask for a freeze, a start-date slip, or a backfill ratio, then review the actions.</li>

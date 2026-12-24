@@ -1,0 +1,5 @@
+{
+  "note": "A generic 10 MW PEM-type plant with illustrative, round-number inputs. Not a quote for any real project.",
+  "plant": { "mw": 10, "capex": 1800, "kwhPerKg": 55, "cf": 0.5, "power": 40, "om": 0.03, "stackCost": 0.15, "stackLife": 80000, "wacc": 0.08, "life": 20, "water": 15, "waterPrice": 2, "credit": 0 },
+  "ranges": { "power": [20, 60], "cf": [0.3, 0.8], "capex": [1200, 2500], "kwhPerKg": [50, 60], "wacc": [0.06, 0.1], "om": [0.02, 0.04], "life": [15, 25], "stackLife": [60000, 100000] }
+}

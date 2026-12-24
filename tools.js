@@ -39,6 +39,7 @@
 
   // ---- Retirement ------------------------------------------------------------
   const retire = document.getElementById('t-retire');
+  if (retire) {
   const age = retire.querySelector('[name=age]'), ret = retire.querySelector('[name=retire]');
   wire(retire, {
     age: v => v, retire: v => v, saved: v => usd(v, true), monthly: v => usd(v), ret: v => v + '%',
@@ -62,9 +63,10 @@
     retire.querySelector('.line').setAttribute('d', 'M' + xy.join('L'));
     retire.querySelector('.area').setAttribute('d', 'M0,120L' + xy.join('L') + 'L300,120Z');
   });
+  }
 
   // ---- The coffee habit ---------------------------------------------------------
-  wire(document.getElementById('t-latte'), {
+  if (document.getElementById('t-latte')) wire(document.getElementById('t-latte'), {
     daily: v => '$' + v.toFixed(2), years: v => v,
   }, (v, out) => {
     const m = Math.pow(1.07, 1 / 12) - 1, pm = v.daily * 365 / 12;
@@ -75,7 +77,7 @@
   });
 
   // ---- Mortgage -------------------------------------------------------------------
-  wire(document.getElementById('t-home'), {
+  if (document.getElementById('t-home')) wire(document.getElementById('t-home'), {
     price: v => usd(v, true), down: v => v + '%', rate: v => v.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + '%',
   }, (v, out) => {
     const P = v.price * (1 - v.down / 100), r = v.rate / 100 / 12, n = 360;

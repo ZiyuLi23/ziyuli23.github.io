@@ -2,6 +2,8 @@
 
 Zoe Li's homepage. Side A is professional, side B is personal; the switch at the top right flips between them.
 
+The nine project demos are served from this repository. The five earlier tools (`evm-dashboard`, `schedule-risk`, `variance-notes`, `kitchen-table-finance`, `hydrogen-lcoh`) are copied here so every project page can share the same Home link, hero buttons, and footer.
+
 ## Add a place (photo → 3D icon)
 
 1. Put the photo in `places/inbox/<slug>.jpg`.

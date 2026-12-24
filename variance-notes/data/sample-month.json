@@ -1,0 +1,17 @@
+{
+  "title": "November 2026 · regional services business (synthetic)",
+  "lines": [
+    { "id": "rev-prod", "account": "Product revenue",      "type": "revenue", "budget": 4200000, "actual": 4050000, "prior": 3900000, "driver": "Two enterprise renewals slipped into December" },
+    { "id": "rev-svc",  "account": "Services revenue",     "type": "revenue", "budget": 1100000, "actual": 1180000, "prior": 950000,  "driver": "" },
+    { "id": "cogs-mat", "account": "Materials",            "type": "expense", "budget": 1650000, "actual": 1710000, "prior": 1580000, "driver": "Resin price reset in October" },
+    { "id": "cogs-frt", "account": "Freight",              "type": "expense", "budget": 210000,  "actual": 268000,  "prior": 190000,  "driver": "" },
+    { "id": "op-sal",   "account": "Salaries and wages",   "type": "expense", "budget": 1250000, "actual": 1238000, "prior": 1190000, "driver": "" },
+    { "id": "op-con",   "account": "Contractors",          "type": "expense", "budget": 180000,  "actual": 246000,  "prior": 150000,  "driver": "Backfill for two open engineering roles" },
+    { "id": "op-trv",   "account": "Travel",               "type": "expense", "budget": 85000,   "actual": 61000,   "prior": 72000,   "driver": "Customer visits moved to Q1" },
+    { "id": "op-sw",    "account": "Software subscriptions","type": "expense", "budget": 120000,  "actual": 128000,  "prior": 101000,  "driver": "" },
+    { "id": "op-mkt",   "account": "Marketing",            "type": "expense", "budget": 220000,  "actual": 158000,  "prior": 205000,  "driver": "" },
+    { "id": "op-rent",  "account": "Rent and facilities",  "type": "expense", "budget": 140000,  "actual": 141000,  "prior": 138000,  "driver": "" },
+    { "id": "op-prof",  "account": "Professional fees",    "type": "expense", "budget": 60000,   "actual": 112000,  "prior": 58000,   "driver": "Year-end audit fees accrued early" },
+    { "id": "op-util",  "account": "Utilities",            "type": "expense", "budget": 30000,   "actual": 31500,   "prior": 29000,   "driver": "" }
+  ]
+}

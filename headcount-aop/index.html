@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Headcount &amp; AOP Planner · hiring scenarios tied to the roster · Zoe Li</title>
   <meta name="description" content="Plan the hires, test the freeze, and tie every dollar back to the roster. Synthetic FY2027 headcount plan with a formula workbook.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23c2410c'/><circle cx='32' cy='24' r='8' fill='white'/><path d='M16 50c3-10 10-14 16-14s13 4 16 14' fill='white'/></svg>">
   <style>
 :root {
   --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
-  --accent: #c2410c; --accent-soft: #fff7ed; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --accent: #111; --accent-soft: #f4f4f4; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
   --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -90,21 +89,22 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 .reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
-.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+table.t th, table.t td { white-space: nowrap; }
 .stack { display: grid; gap: 16px; }
-.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
-.synth svg.i { margin-top: 3px; color: #b45309; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #e5e5e5; background: #f7f7f7; color: #333; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #111; }
 .copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
 .chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
 .chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; width: 100%; }
+.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 96px; color: #222; width: 100%; }
 .nl textarea:focus, .srcbox:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
 .proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
 .proposal h4 { margin: 0 0 8px; font-size: 13.5px; }
-.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #fed7aa; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #e8e8e8; font-size: 13.5px; }
 .pitem:first-of-type { border-top: 0; }
 .pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
 .pitem .lab { font-weight: 600; }
@@ -155,7 +155,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 .flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
 .flow .n { font: 600 11px var(--mono); color: var(--accent); }
 .src { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 280px; overflow: auto; }
-.src mark { background: #ffedd5; color: #9a3412; border-radius: 3px; padding: 0 2px; }
+.src mark { background: #ececec; color: #111; border-radius: 3px; padding: 0 2px; }
 .copilot > *, .notes-grid > *, .grid2 > *, .grid3 > * { min-width: 0; }
 @media (max-width: 960px) { .copilot, .notes-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) {
@@ -166,8 +166,20 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 }
 @media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
   </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/headcount-aop/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Headcount & AOP Planner · hiring scenarios tied to the roster · Zoe Li">
+  <meta property="og:description" content="Plan the hires, test the freeze, and tie every dollar back to the roster. Synthetic FY2027 headcount plan with a formula workbook.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/headcount-aop/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Headcount & AOP Planner · hiring scenarios tied to the roster · Zoe Li">
+  <meta name="twitter:description" content="Plan the hires, test the freeze, and tie every dollar back to the roster. Synthetic FY2027 headcount plan with a formula workbook.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
 </head>
-<body>
+<body class="fpa">
 <div hidden aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg">
   <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
@@ -187,7 +199,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
     <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#user"/></svg></span>Headcount &amp; AOP</a>
     <nav>
       <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
-      <a class="gh" href="/">Home</a>
+      <a class="gh" href="/#projects">Home</a>
       <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a>
     </nav>
   </header>
@@ -199,8 +211,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
       <p class="why">A hiring freeze, a start-date slip, or a backfill ratio can be typed in plain English. The parser proposes actions. The engine recomputes. A second pass checks the total, and the Excel export recalculates the dollars from formulas.</p>
       <div class="cta">
         <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Open the plan</a>
-        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
-        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a>
       </div>
       <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">Source</a> · Sample: a synthetic FY2027 plan for a fictional 420-person company</p>
     </section>
@@ -232,12 +244,12 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
           <div class="card">
             <h3><span class="ic"><svg class="i"><use href="#chart"/></svg></span>Monthly people cost <span class="right">AOP vs scenario</span></h3>
             <svg class="chart" id="cost" viewBox="0 0 640 240" role="img" aria-label="Monthly people cost"></svg>
-            <div class="legend"><span><i style="background:#fdba74"></i>AOP</span><span><i style="background:#c2410c"></i>Scenario</span></div>
+            <div class="legend"><span><i style="background:#c8c8c8"></i>AOP</span><span><i style="background:#111111"></i>Scenario</span></div>
           </div>
           <div class="card">
             <h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Cash <span class="right">people cost plus non-people burn</span></h3>
             <svg class="chart" id="cash" viewBox="0 0 640 220" role="img" aria-label="Monthly cash"></svg>
-            <div class="legend"><span><i style="background:#fdba74"></i>AOP</span><span><i style="background:#c2410c"></i>Scenario</span></div>
+            <div class="legend"><span><i style="background:#c8c8c8"></i>AOP</span><span><i style="background:#111111"></i>Scenario</span></div>
           </div>
         </div>
       </div>
@@ -260,7 +272,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
             <button class="btn" type="button" id="reset">Reset</button>
           </div>
         </div>
-        <div class="scroll-x"><table class="t" id="roster"></table></div>
+        <div class="scroll-x" tabindex="0" role="region" aria-label="Roster table, scroll sideways to read every column"><table class="t" id="roster"></table></div>
         <p class="note">The table shows the first 40 rows of the filter. The export includes every roster ID. Annual cost on each row is the scenario cost.</p>
       </div>
       <div class="notes-grid" style="margin-top:16px">
@@ -315,19 +327,19 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
       </ul>
     </section>
   </main>
-  <footer>
+    <footer>
     <div class="family">
-      <a href="https://ziyuli23.github.io/evm-dashboard/">Earned Value</a>
-      <a href="https://ziyuli23.github.io/schedule-risk/">Schedule Risk</a>
-      <a href="https://ziyuli23.github.io/variance-notes/">Variance Notes</a>
-      <a href="https://ziyuli23.github.io/kitchen-table-finance/">Kitchen-Table Finance</a>
-      <a href="https://ziyuli23.github.io/hydrogen-lcoh/">Cost of Hydrogen</a>
       <a href="/forecast-copilot/">Forecast Copilot</a>
       <a href="/inference-margin/">Inference Margin</a>
       <a href="/accrual-detective/">Accrual Detective</a>
       <a href="/headcount-aop/" aria-current="page">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
     </div>
-    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a> · MIT License · All sample data is synthetic.</div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/headcount-aop">GitHub</a> · MIT License · All sample data is synthetic.</div>
   </footer>
 
   <script>
@@ -707,8 +719,8 @@ const HA = (() => {
       svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(val) + '" y2="' + y(val) + '" stroke="#f0f0f0"/>';
       svg += '<text x="' + (L - 6) + '" y="' + (y(val) + 3) + '" text-anchor="end">' + fmt(val) + '</text>';
     }
-    svg += '<path d="' + path(a) + '" fill="none" stroke="#fdba74" stroke-width="2"/>';
-    svg += '<path d="' + path(b) + '" fill="none" stroke="#c2410c" stroke-width="2"/>';
+    svg += '<path d="' + path(a) + '" fill="none" stroke="#c8c8c8" stroke-width="2"/>';
+    svg += '<path d="' + path(b) + '" fill="none" stroke="#111111" stroke-width="2"/>';
     svg += '<text x="' + x(0) + '" y="' + (H - 8) + '">Jan</text><text x="' + x(11) + '" y="' + (H - 8) + '" text-anchor="end">Dec</text>';
     el.innerHTML = svg;
   }
@@ -966,5 +978,6 @@ const HA = (() => {
 })();
 
   </script>
+  <script src="/project-chrome.js" defer></script>
 </body>
 </html>

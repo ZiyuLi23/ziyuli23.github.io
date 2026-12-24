@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Earned Value, plainly · Zoe Li</title>
+  <meta name="description" content="Paste a monthly PV/EV/AC export. Get CPI, SPI, earned schedule, four EACs and the questions a seasoned program controls lead would ask.">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    :root { --accent: #1d4ed8; --accent-soft: #eff6ff; }
+    .tool { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+    .data-card { padding: 0; overflow: hidden; position: sticky; top: 76px; }
+    .data-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .data-head h3 { margin: 0; }
+    .data-scroll { max-height: 470px; overflow: auto; }
+    .data-card table.t td { padding: 2px 6px; }
+    .data-card table.t td:first-child { color: var(--muted); padding-left: 16px; font-size: 12.5px; }
+    .bac { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-soft); }
+    .bac input { width: 140px; font: 600 14px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; text-align: right; }
+    .icon-btn { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--sans); color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+    .icon-btn:hover { color: var(--ink); border-color: #ccc; }
+    .icon-btn svg.i { width: 14px; height: 14px; }
+    .charts { display: grid; gap: 16px; }
+    .flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .flags li { display: flex; gap: 10px; font-size: 14px; padding: 10px 12px; border-radius: 10px; line-height: 1.45; }
+    .flags li.bad { background: #fef2f2; } .flags li.warn { background: #fffbeb; } .flags li.good { background: #f0fdf4; }
+    .flags .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; flex: none; }
+    .flags .bad .dot { background: var(--bad); } .flags .warn .dot { background: var(--warn); } .flags .good .dot { background: var(--good); }
+    .eacs { display: grid; gap: 10px; }
+    .eac-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 13.5px; }
+    .eac-row .bar { grid-column: 1 / -1; }
+    .eac-row .bar { height: 10px; border-radius: 6px; background: #f1f5f9; position: relative; }
+    .eac-row .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); opacity: .85; transition: width .4s; }
+    .eac-row .bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #111; }
+    .eac-row > span:nth-child(3) { grid-row: 1; grid-column: 2; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .eac-row small { display: block; color: var(--faint); font-size: 12px; }
+    .glossary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .glossary div { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .glossary b { font-size: 15px; } .glossary p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+    @media (max-width: 980px) { .tool { grid-template-columns: 1fr; } .data-card { position: static; } .glossary { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/evm-dashboard/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Earned Value, plainly · Zoe Li">
+  <meta property="og:description" content="Paste a monthly PV/EV/AC export. Get CPI, SPI, earned schedule, four EACs and the questions a seasoned program controls lead would ask.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/evm-dashboard/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Earned Value, plainly · Zoe Li">
+  <meta name="twitter:description" content="Paste a monthly PV/EV/AC export. Get CPI, SPI, earned schedule, four EACs and the questions a seasoned program controls lead would ask.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="assets/icons.svg#gauge"/></svg></span>Earned Value</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/#projects">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Program controls · ANSI/EIA-748 metrics</span>
+      <h1>Earned Value, <em>plainly</em></h1>
+      <p class="lede">Is the program getting a dollar of work for every dollar it spends, and when will it really finish?</p>
+      <p class="why">Paste a monthly PV / EV / AC export. You get CPI, SPI, earned schedule, four estimates at completion, and the questions a seasoned controls lead would ask. It runs in your browser; your numbers never leave it.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="assets/icons.svg#arrow-down"/></svg>Try the sample program</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · Sample data is a synthetic 18-month, $12M program</p>
+    </section>
+
+    <section class="stats reveal" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Edit any number. Everything updates.</h2>
+      <p class="sub">The sample program is 11 months into an 18-month plan. Change a month's actuals, paste your own CSV, or clear the table and type.</p>
+      <div class="tool">
+        <div class="card data-card">
+          <div class="data-head">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#list"/></svg></span>Monthly data</h3>
+            <div style="display:flex;gap:6px">
+              <label class="icon-btn" title="Upload CSV (period,pv,ev,ac)"><svg class="i"><use href="assets/icons.svg#upload"/></svg>CSV<input type="file" accept=".csv,text/csv" id="file" hidden></label>
+              <button class="icon-btn" id="dl" title="Download results"><svg class="i"><use href="assets/icons.svg#download"/></svg></button>
+              <button class="icon-btn" id="reset" title="Reload sample"><svg class="i"><use href="assets/icons.svg#refresh"/></svg></button>
+            </div>
+          </div>
+          <div class="data-scroll">
+            <table class="t"><thead><tr><th>Month</th><th>PV</th><th>EV</th><th>AC</th></tr></thead><tbody id="rows"></tbody></table>
+          </div>
+          <div class="bac">BAC <input id="bac" inputmode="numeric"> <span id="bac-note"></span></div>
+        </div>
+        <div class="charts">
+          <div class="card">
+            <h3>Cumulative cost and work <span class="note" style="margin:0 0 0 auto">hover for values</span></h3>
+            <div class="chart-wrap"><svg class="chart" id="scurve"></svg></div>
+            <div class="legend"><span><i style="background:#94a3b8"></i>Planned value (PV)</span><span><i style="background:#1d4ed8"></i>Earned value (EV)</span><span><i style="background:#dc2626"></i>Actual cost (AC)</span><span><i style="background:repeating-linear-gradient(90deg,#dc2626 0 4px,transparent 4px 7px)"></i>Forecast to EAC</span></div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <h3>Efficiency over time</h3>
+              <div class="chart-wrap"><svg class="chart" id="trend"></svg></div>
+              <div class="legend"><span><i style="background:#1d4ed8"></i>CPI</span><span><i style="background:#7c3aed"></i>SPI(t)</span></div>
+            </div>
+            <div class="card">
+              <h3>Four ways to estimate the final cost</h3>
+              <div class="eacs" id="eacs" style="margin-top:12px"></div>
+              <p class="note">Black tick = BAC. The spread between methods is itself a signal: a wide spread means the forecast is uncertain.</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#flag"/></svg></span>What a controls lead would ask</h3>
+            <ul class="flags" id="flags" style="margin-top:12px"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Six numbers, in plain English.</h2>
+      <p class="sub">If you only remember one thing: CPI is about money, SPI(t) is about time, and both should be close to 1.00.</p>
+      <div class="glossary">
+        <div><b>PV · Planned value</b><p>The budget for the work that was scheduled to be done by now.</p></div>
+        <div><b>EV · Earned value</b><p>The budget for the work that actually got done. Progress, measured in dollars.</p></div>
+        <div><b>AC · Actual cost</b><p>What the work that got done actually cost.</p></div>
+        <div><b>CPI = EV ÷ AC</b><p>Dollars of work earned per dollar spent. 0.90 means every $1 bought 90¢ of work.</p></div>
+        <div><b>SPI(t) = ES ÷ AT</b><p>Months of planned work done per month elapsed. 0.85 means 10 months in, you've done 8.5 months' worth.</p></div>
+        <div><b>TCPI</b><p>The CPI you'd need from here on to land on budget. If it's far above today's CPI, the budget is a wish.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">Standard ANSI/EIA-748 and PMI definitions, plus Earned Schedule (Lipke, 2003). Inputs are current-period dollars; everything below uses cumulative values. The math lives in <a href="https://github.com/ZiyuLi23/evm-dashboard/blob/main/src/evm.js">src/evm.js</a> with unit tests, including a textbook case.</p>
+      <div class="grid2">
+        <div class="card"><h3>Variances and indices</h3>
+<div class="formula"><b>CV</b>  = EV − AC          cost variance
+<b>SV</b>  = EV − PV          schedule variance ($)
+<b>CPI</b> = EV / AC
+<b>SPI</b> = EV / PV</div></div>
+        <div class="card"><h3>Earned schedule</h3>
+<div class="formula">C   = whole months where PV_cum ≤ EV
+<b>ES</b>  = C + (EV − PV_C) / (PV_C+1 − PV_C)
+<b>SPI(t)</b> = ES / AT       AT = months elapsed
+<b>IEAC(t)</b> = PD / SPI(t)  forecast duration</div></div>
+        <div class="card"><h3>Estimate at completion</h3>
+<div class="formula"><b>EAC1</b> = AC + (BAC − EV)            at budget rate
+<b>EAC2</b> = BAC / CPI                   at cumulative CPI
+<b>EAC3</b> = AC + (BAC − EV) / CPI3       at last-3-month CPI
+<b>EAC4</b> = AC + (BAC − EV) / (CPI·SPI)  cost × schedule</div></div>
+        <div class="card"><h3>To-complete and variance at completion</h3>
+<div class="formula"><b>TCPI(BAC)</b> = (BAC − EV) / (BAC − AC)
+<b>TCPI(EAC)</b> = (BAC − EV) / (EAC − AC)
+<b>VAC</b>       = BAC − EAC
+Flag when TCPI(BAC) − CPI > 0.10</div></div>
+      </div>
+      <p class="note">Why earned schedule? Classic SPI uses dollars, so it always returns to 1.00 when a program finishes, even a year late. SPI(t) measures time in time, so it keeps telling the truth.</p>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">A good controls analyst knows where the numbers stop.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>EV is only as honest as the claiming method.</b> 50/50 or level-of-effort tasks can make EV look better than the work.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No risk register.</b> Known future risks and opportunities belong in the EAC; this only extrapolates past performance.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No critical path.</b> SPI(t) is a program-level average. A late critical-path task can sink the date while SPI(t) looks fine.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Rebaselines break the trend.</b> After a replan, compare against the new baseline from that month on.</span></li>
+      </ul>
+    </section>
+  </main>
+
+    <footer>
+    <div class="family">
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/" aria-current="page">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
+    </div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/evm-dashboard">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+  <script type="module" src="assets/app.js"></script>
+  <script src="/project-chrome.js" defer></script>
+</body>
+</html>

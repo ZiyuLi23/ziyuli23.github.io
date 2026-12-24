@@ -1,0 +1,12 @@
+{
+  "note": "A synthetic household. Not advice; change every number.",
+  "retirement": { "age": 35, "retireAge": 65, "endAge": 95, "balance": 120000, "contrib": 18000, "spend": 60000, "mean": 0.05, "sd": 0.12, "runs": 5000, "seed": 7 },
+  "home": { "price": 650000, "down": 0.2, "rate": 0.065, "term": 30, "tax": 0.011, "insurance": 0.0035, "maint": 0.01, "hoa": 0, "appreciation": 0.035, "rent": 3400, "rentGrowth": 0.035, "invest": 0.06, "closing": 0.03, "selling": 0.06, "years": 30 },
+  "debts": [
+    { "name": "Card A", "balance": 6800, "apr": 0.249, "min": 170 },
+    { "name": "Card B", "balance": 2300, "apr": 0.199, "min": 60 },
+    { "name": "Car loan", "balance": 14500, "apr": 0.074, "min": 320 },
+    { "name": "Student loan", "balance": 22000, "apr": 0.052, "min": 240 }
+  ],
+  "extra": 400
+}

@@ -192,7 +192,8 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 .portrait { width: 180px; height: 225px; object-fit: cover; border-radius: 12px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
 @media (max-width: 520px) {
   .hero-a { grid-template-columns: 1fr; gap: 24px; }
-  .hero-a .portrait { order: -1; width: 140px; height: 175px; }
+  .hero-a picture { order: -1; }
+  .hero-a .portrait { width: 140px; height: 175px; }
 }
 
 /* =================== Side A: AI-enabled analyst =================== */
@@ -217,6 +218,14 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 
 #side-a .intro { margin: -12px 0 18px; color: #666; font-size: 15px; }
 .hero-a .summary { color: #333; }
+.hero-jump { margin: 12px 0 0; }
+.hero-jump a {
+  display: inline-flex; align-items: center; min-height: 24px;
+  color: #111; text-decoration: none; border-bottom: 1px solid #ccc; padding: 4px 0;
+}
+.hero-jump a:hover { border-color: #111; }
+.email a { display: inline-flex; align-items: center; min-height: 24px; padding: 4px 0; }
+.tools-note a { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---- Little tools ---- */
 .ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex: none; }
@@ -260,19 +269,22 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 }
 
 /* ---- Projects ---- */
+.proj-group { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #444; margin: 28px 0 12px; }
+.proj-group:first-child { margin-top: 0; }
 .projs { display: grid; gap: 10px; }
 .proj { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid #eee; border-radius: 16px; background: #fff; color: inherit; transition: border-color .25s, box-shadow .3s, transform .3s; }
-.proj:hover { border-color: color-mix(in srgb, var(--c) 35%, #eee); box-shadow: 0 16px 36px -24px var(--c); transform: translateY(-2px); }
-.proj .pi { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--cs); color: var(--c); flex: none; transition: background .25s, color .25s; }
-.proj:hover .pi { background: var(--c); color: #fff; }
+.proj:hover { border-color: #ccc; box-shadow: 0 16px 36px -24px rgba(0,0,0,.35); transform: translateY(-2px); }
+.proj.featured { border-color: #ddd; padding: 16px 18px; }
+.proj .pi { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f4f4f4; color: #111; flex: none; transition: background .25s, color .25s; }
+.proj:hover .pi { background: #111; color: #fff; }
 .proj .pi svg { width: 22px; height: 22px; }
 .proj .pt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1; }
 .proj .pt b { font-size: 15px; font-weight: 600; }
 .proj .pt em { font-style: normal; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .proj .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .proj .tags span { font-size: 11.5px; color: var(--muted); border: 1px solid #eee; border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
-.proj .pl { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; flex: none; }
-.proj .pl a { font-size: 12.5px; color: var(--muted); text-decoration: none; border-bottom: 1px solid #ddd; }
+.proj .pl { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; flex: none; }
+.proj .pl a { font-size: 12.5px; color: var(--muted); text-decoration: none; border-bottom: 1px solid #ddd; display: inline-flex; align-items: center; min-height: 24px; padding: 4px 0; }
 .proj .pl a:hover { color: #111; border-color: #111; }
 
 @media (max-width: 520px) {
@@ -283,7 +295,8 @@ body.spin .disc { animation: flip-spin .7s cubic-bezier(.3,.7,.2,1), spin 6s lin
 /* ---- Case study drawer ---- */
 .proj .pl .case-open {
   font: inherit; font-size: 12.5px; color: var(--muted); background: none;
-  border: 0; border-bottom: 1px solid #ddd; padding: 0; cursor: pointer;
+  border: 0; border-bottom: 1px solid #ddd; padding: 4px 0; cursor: pointer;
+  min-height: 24px; display: inline-flex; align-items: center;
 }
 .proj .pl .case-open:hover, .proj .pl .case-open:focus-visible { color: #111; border-color: #111; }
 .proj .pl .case-open:focus-visible { outline: 2px solid #3b6ea8; outline-offset: 3px; }
@@ -325,10 +338,11 @@ body:has(#case-drawer[open]) .top-fade { visibility: hidden; }
 .case-body li { margin-bottom: 4px; }
 .case-body .formulas {
   margin: 0; padding: 12px 14px; background: #fafafa; border: 1px solid #eee; border-radius: 12px;
-  font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #222; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; color: #222;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden;
 }
 .case-links { display: flex; flex-wrap: wrap; gap: 14px; margin: 22px 0 0; }
-.case-links a { font-size: 14px; color: #111; text-decoration: none; border-bottom: 1px solid #ccc; }
+.case-links a { font-size: 14px; color: #111; text-decoration: none; border-bottom: 1px solid #ccc; display: inline-flex; align-items: center; min-height: 24px; padding: 4px 0; }
 .case-links a:hover { border-color: #111; }
 @media (prefers-reduced-motion: no-preference) {
   .case-drawer[open] { animation: case-in .28s cubic-bezier(.2,.8,.2,1); }
@@ -385,3 +399,14 @@ html:not(.js) #tools-personal { display: grid !important; margin-top: 14px; }
   background: none; border: 0; border-bottom: 1px solid #ccc; padding: 0; cursor: pointer;
 }
 .leaflet-popup-content button:hover { border-color: #111; }
+
+#side-b .tool svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#side-b h2 { margin-top: 56px; }
+html:not(.js) #side-b[hidden] { display: block; }
+
+@media (max-width: 520px) {
+  .email a, .hero-jump a, .proj .pl a, .proj .pl .case-open, .case-links a, .tools-note a, .turn button, .turn a, .place .show-map {
+    min-height: 44px;
+  }
+  .proj .pl { gap: 0; }
+}
