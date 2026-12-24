@@ -1,0 +1,20 @@
+{
+  "name": "ERP module rollout",
+  "start": "2027-01-04",
+  "tasks": [
+    { "id": "req",   "name": "Requirements",        "min": 10, "mode": 15, "max": 25, "deps": [],                "rate": 6000 },
+    { "id": "vend",  "name": "Vendor selection",    "min": 10, "mode": 20, "max": 35, "deps": ["req"],           "rate": 3000 },
+    { "id": "mdes",  "name": "Data migration design","min": 15, "mode": 20, "max": 30, "deps": ["req"],          "rate": 5000 },
+    { "id": "build", "name": "Build & configure",   "min": 30, "mode": 40, "max": 65, "deps": ["vend"],          "rate": 12000 },
+    { "id": "mig",   "name": "Migration scripts",   "min": 20, "mode": 25, "max": 40, "deps": ["vend", "mdes"],  "rate": 7000 },
+    { "id": "test",  "name": "Integration testing", "min": 15, "mode": 20, "max": 35, "deps": ["build", "mig"],  "rate": 9000 },
+    { "id": "train", "name": "User training",       "min": 10, "mode": 12, "max": 18, "deps": ["build"],         "rate": 4000 },
+    { "id": "uat",   "name": "User acceptance test","min": 10, "mode": 15, "max": 25, "deps": ["test"],          "rate": 8000 },
+    { "id": "cut",   "name": "Cutover",             "min": 3,  "mode": 5,  "max": 10, "deps": ["uat", "train"],  "rate": 15000 }
+  ],
+  "risks": [
+    { "name": "Contract redlines drag on",           "p": 0.30, "days": 15, "task": "vend" },
+    { "name": "Legacy data worse than expected",     "p": 0.40, "days": 12, "task": "mig" },
+    { "name": "Key tester pulled to another project","p": 0.20, "days": 8,  "task": "uat" }
+  ]
+}

@@ -271,6 +271,9 @@
   .cersei-say.on { opacity: 1; transform: none; pointer-events: auto; }
   .cersei-say b { font-weight: 600; }
   .cersei-say a { display: inline-block; margin-top: 6px; font-weight: 600; color: #111; text-decoration: none; border-bottom: 1px solid #111; }
+  @media (max-width: 599px) {
+    .cersei-say { max-width: min(210px, calc(100vw - 108px)); max-height: 72px; overflow: hidden; font-size: 12px; line-height: 1.35; padding: 6px 8px; }
+  }
   @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item { display: none; } }`;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const el = Object.assign(document.createElement('div'), { className: 'cersei', title: 'Cersei' });
@@ -490,10 +493,17 @@
   function placeSay() {
     if (!say.classList.contains('on')) return;
     const w = say.offsetWidth, h = say.offsetHeight;
+    if (innerWidth < 600) {
+      const laneTop = innerHeight - 128;
+      let left = mid() + W * S / 2 + 8;
+      if (left + w > innerWidth - 8) left = Math.max(8, mid() - W * S / 2 - 8 - w);
+      say.style.left = Math.min(innerWidth - w - 8, Math.max(8, left)) + 'px';
+      const top = Math.max(laneTop + 4, Math.min(innerHeight - h - 6, laneTop + 8));
+      say.style.top = top + 'px';
+      return;
+    }
     say.style.left = Math.min(innerWidth - w - 8, Math.max(8, mid() - w / 2)) + 'px';
-    const lane = innerWidth < 600 ? 128 : 0;
-    const floor = lane ? innerHeight - lane + 6 : 8;
-    say.style.top = Math.max(floor, innerHeight - H * S - h - 12 - y - hop) + 'px';
+    say.style.top = Math.max(8, innerHeight - H * S - h - 12 - y - hop) + 'px';
   }
   function hearts(n = 3) {
     for (let i = 0; i < n; i++) setTimeout(() => {

@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Forecast Copilot · rolling forecast, driver bridge, scenario stress test · Zoe Li</title>
   <meta name="description" content="Ask for a scenario in plain English. A deterministic 12-month SaaS forecast does the math, a driver bridge shows the walk, and every figure in the commentary is checked against the model.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%234338ca'/><path d='M16 44V30M27 44V20M38 44V34M49 44V14' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
   <style>
 /* Shared look for Zoe Li's project pages. Each page sets --accent / --accent-soft. */
 :root {
   --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
-  --accent: #0f766e; --accent-soft: #f0fdfa; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --accent: #111; --accent-soft: #f4f4f4; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
   --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -96,7 +95,7 @@ table.t td:first-child input { text-align: left; }
 .pill.good { color: var(--good); background: #f0fdf4; } .pill.warn { color: var(--warn); background: #fffbeb; } .pill.bad { color: var(--bad); background: #fef2f2; }
 
 /* formulas */
-.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre; color: #333; }
+.formula { font: 13px/1.7 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; white-space: pre-wrap; color: #333; }
 .formula b { color: var(--accent); font-weight: 600; }
 .note { font-size: 13px; color: var(--faint); margin-top: 10px; }
 
@@ -140,13 +139,13 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 
 
 /* Forecast Copilot page styles, on top of the shared project-page look */
-:root { --accent: #4338ca; --accent-soft: #eef2ff; }
+:root { --accent: #111; --accent-soft: #f4f4f4; }
 .card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
 .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .stack { display: grid; gap: 16px; }
-.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
-.synth svg.i { margin-top: 3px; color: #b45309; }
-.synth b { color: #78350f; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #e5e5e5; background: #f7f7f7; color: #333; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #111; }
+.synth b { color: #111; }
 
 /* copilot */
 .copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
@@ -155,7 +154,7 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 .chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; transition: border-color .15s, background .15s; text-align: left; }
 .chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
-.nl textarea { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; }
+.nl textarea { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 96px; color: #222; }
 .nl textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .nl .btn { align-self: stretch; }
 @media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
@@ -164,7 +163,7 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 .proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
 .proposal h4 { margin: 0 0 8px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
 .proposal h4 .src { margin-left: auto; font-weight: 500; font-size: 12px; color: var(--muted); }
-.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #e0e0f5; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #e8e8e8; font-size: 13.5px; }
 .pitem:first-of-type { border-top: 0; }
 .pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
 .pitem .lab { font-weight: 600; }
@@ -183,7 +182,7 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 .active .lbl { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
 .achip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 999px; padding: 4px 6px 4px 10px; margin: 0 6px 6px 0; }
 .achip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 50%; }
-.achip button:hover { background: rgba(67,56,202,.12); }
+.achip button:hover { background: rgba(0,0,0,.08); }
 .empty { font-size: 13px; color: var(--faint); }
 
 details.ai { margin-top: 14px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
@@ -216,9 +215,9 @@ details.ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
 .wf-head .seg { margin-left: auto; }
 .wf-tie { font-size: 12.5px; margin-top: 8px; color: var(--good); }
 .wf-tie.bad { color: var(--bad); }
-svg.chart .bar-base { fill: #c7d2fe; }
-svg.chart .bar-pos { fill: #16a34a; }
-svg.chart .bar-neg { fill: #dc2626; }
+svg.chart .bar-base { fill: #c8c8c8; }
+svg.chart .bar-pos { fill: #888; }
+svg.chart .bar-neg { fill: #444; }
 svg.chart .bar-end { fill: var(--accent); }
 svg.chart .conn { stroke: #cbd5e1; stroke-dasharray: 3 3; }
 svg.chart .vl { font-weight: 600; fill: #333; font-size: 11px; }
@@ -236,8 +235,8 @@ table.fc thead tr.grp th.fy { color: var(--accent); }
 table.fc th.lbl, table.fc td.lbl { position: sticky; left: 0; background: #fff; text-align: left; z-index: 2; border-right: 1px solid var(--line); min-width: 170px; font-weight: 500; }
 table.fc thead th.lbl { z-index: 3; }
 table.fc td.sep, table.fc th.sep { border-left: 1px solid var(--line); }
-table.fc tr.total td { font-weight: 650; background: #fcfcff; }
-table.fc tr.total td.lbl { background: #fcfcff; }
+table.fc tr.total td { font-weight: 650; background: #f7f7f7; }
+table.fc tr.total td.lbl { background: #f7f7f7; }
 table.fc tr.sec td { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 700; padding-top: 12px; border-bottom: 0; }
 table.fc td.d.fav { color: var(--good); } table.fc td.d.unf { color: var(--bad); }
 table.fc td.d.fav.big { background: #f0fdf4; } table.fc td.d.unf.big { background: #fef2f2; }
@@ -283,12 +282,24 @@ table.br td.neg { color: var(--bad); } table.br td.pos { color: var(--good); }
 .notes-grid .scroll-x { max-height: 620px; overflow-y: auto; }
 table.fc thead th { background: #fff; }
 table.fc thead tr.grp th.fy { background: var(--accent-soft); }
-table.fc th.fy-col, table.fc td.fy-col { background: #fafaff; }
-table.fc tr.total td.fy-col { background: #f4f4ff; }
+table.fc th.fy-col, table.fc td.fy-col { background: #f7f7f7; }
+table.fc tr.total td.fy-col { background: #f0f0f0; }
 .formula { white-space: pre-wrap; }
   </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/forecast-copilot/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Forecast Copilot · rolling forecast, driver bridge, scenario stress test · Zoe Li">
+  <meta property="og:description" content="Ask for a scenario in plain English. A deterministic 12-month SaaS forecast does the math, a driver bridge shows the walk, and every figure in the commentary is checked against the model.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/forecast-copilot/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Forecast Copilot · rolling forecast, driver bridge, scenario stress test · Zoe Li">
+  <meta name="twitter:description" content="Ask for a scenario in plain English. A deterministic 12-month SaaS forecast does the math, a driver bridge shows the walk, and every figure in the commentary is checked against the model.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
 </head>
-<body>
+<body class="fpa">
   <div hidden aria-hidden="true">
 <svg xmlns="http://www.w3.org/2000/svg">
   <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/><circle cx="12" cy="18" r="1.3"/></symbol>
@@ -326,7 +337,7 @@ table.fc tr.total td.fy-col { background: #f4f4ff; }
     <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#chart"/></svg></span>Forecast Copilot</a>
     <nav>
       <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
-      <a class="gh" href="/">Home</a>
+      <a class="gh" href="/#projects">Home</a>
       <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a>
     </nav>
   </header>
@@ -339,8 +350,8 @@ table.fc tr.total td.fy-col { background: #f4f4ff; }
       <p class="why">Plain English goes in. A parser turns it into driver changes you review before anything moves. A deterministic model recomputes ARR, revenue, margin, EBITDA, cash and runway. The language layer never does arithmetic.</p>
       <div class="cta">
         <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Try a scenario</a>
-        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
-        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a>
       </div>
       <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">Source</a> · Sample: a synthetic FY2027 plan for a fictional B2B SaaS company</p>
     </section>
@@ -389,7 +400,7 @@ table.fc tr.total td.fy-col { background: #f4f4ff; }
               <div class="seg" id="wf-metric"><button data-v="ebitda" aria-pressed="true">Annual EBITDA</button><button data-v="end" aria-pressed="false">Ending ARR</button></div>
             </div>
             <div class="chart-wrap"><svg class="chart" id="wf" role="img" aria-label="Driver bridge waterfall"></svg></div>
-            <div class="legend"><span><i style="background:#c7d2fe"></i>Base</span><span><i style="background:#16a34a"></i>Favorable</span><span><i style="background:#dc2626"></i>Unfavorable</span><span><i style="background:#4338ca"></i>Scenario</span></div>
+            <div class="legend"><span><i style="background:#c8c8c8"></i>Base</span><span><i style="background:#888"></i>Favorable</span><span><i style="background:#444"></i>Unfavorable</span><span><i style="background:#111"></i>Scenario</span></div>
             <div class="wf-tie" id="wf-tie"></div>
           </div>
           <div class="card">
@@ -496,19 +507,19 @@ bps changes are annualized: monthly rate += bps / 10,000 / 12</div></div>
     </section>
   </main>
 
-  <footer>
+    <footer>
     <div class="family">
-      <a href="https://ziyuli23.github.io/evm-dashboard/"><svg class="i"><use href="#gauge"/></svg>Earned Value</a>
-      <a href="https://ziyuli23.github.io/schedule-risk/"><svg class="i"><use href="#dice"/></svg>Schedule Risk</a>
-      <a href="https://ziyuli23.github.io/variance-notes/"><svg class="i"><use href="#pen"/></svg>Variance Notes</a>
-      <a href="https://ziyuli23.github.io/kitchen-table-finance/"><svg class="i"><use href="#home"/></svg>Kitchen-Table Finance</a>
-      <a href="https://ziyuli23.github.io/hydrogen-lcoh/"><svg class="i"><use href="#drop"/></svg>Cost of Hydrogen</a>
-      <a href="/forecast-copilot/" aria-current="page"><svg class="i"><use href="#chart"/></svg>Forecast Copilot</a>
-      <a href="/inference-margin/"><svg class="i"><use href="#bolt"/></svg>Inference Margin</a>
-      <a href="/accrual-detective/"><svg class="i"><use href="#check"/></svg>Accrual Detective</a>
-      <a href="/headcount-aop/"><svg class="i"><use href="#user"/></svg>Headcount &amp; AOP</a>
+      <a href="/forecast-copilot/" aria-current="page">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
     </div>
-    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a> · MIT License · All sample data is synthetic.</div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/forecast-copilot">GitHub</a> · MIT License · All sample data is synthetic.</div>
   </footer>
 
   <script>
@@ -1605,5 +1616,6 @@ const FP = (() => {
 })();
 
   </script>
+  <script src="/project-chrome.js" defer></script>
 </body>
 </html>

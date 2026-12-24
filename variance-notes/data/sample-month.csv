@@ -1,0 +1,13 @@
+account,type,budget,actual,prior,driver
+Product revenue,revenue,4200000,4050000,3900000,Two enterprise renewals slipped into December
+Services revenue,revenue,1100000,1180000,950000,
+Materials,expense,1650000,1710000,1580000,Resin price reset in October
+Freight,expense,210000,268000,190000,
+Salaries and wages,expense,1250000,1238000,1190000,
+Contractors,expense,180000,246000,150000,Backfill for two open engineering roles
+Travel,expense,85000,61000,72000,Customer visits moved to Q1
+Software subscriptions,expense,120000,128000,101000,
+Marketing,expense,220000,158000,205000,
+Rent and facilities,expense,140000,141000,138000,
+Professional fees,expense,60000,112000,58000,Year-end audit fees accrued early
+Utilities,expense,30000,31500,29000,

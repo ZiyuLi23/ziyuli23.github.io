@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inference Margin · AI unit economics and GPU gross margin · Zoe Li</title>
   <meta name="description" content="What an AI product really earns per customer, after the GPUs. Hosted token cost, cache, model mix, and a rate card that is cited before it enters the model.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23be123c'/><path d='M18 42V28M32 42V18M46 42V32' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
   <style>
 :root {
   --ink: #111; --muted: #666; --faint: #999; --line: #ececec; --bg-soft: #fafafa;
-  --accent: #be123c; --accent-soft: #fff1f2; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --accent: #111; --accent-soft: #f4f4f4; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
   --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -92,19 +91,19 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 20px
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .stack { display: grid; gap: 16px; }
-.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
-.synth svg.i { margin-top: 3px; color: #b45309; }
+.synth { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #e5e5e5; background: #f7f7f7; color: #333; border-radius: 12px; padding: 12px 16px; font-size: 14px; margin: 0 0 20px; }
+.synth svg.i { margin-top: 3px; color: #111; }
 .copilot { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
 .chip { font: 500 13px/1.2 var(--sans); border: 1px solid var(--line); background: #fff; color: #333; padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
 .chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .nl { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 64px; color: #222; width: 100%; }
+.nl textarea, .srcbox { font: 14.5px/1.5 var(--sans); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; resize: vertical; min-height: 96px; color: #222; width: 100%; }
 .nl textarea:focus, .srcbox:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .hint { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
 .proposal { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent-soft) 55%, #fff); border-radius: 12px; padding: 12px 14px; }
 .proposal h4 { margin: 0 0 8px; font-size: 13.5px; }
-.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #f3d0d6; font-size: 13.5px; }
+.pitem { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed #e8e8e8; font-size: 13.5px; }
 .pitem:first-of-type { border-top: 0; }
 .pitem input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
 .pitem .lab { font-weight: 600; }
@@ -155,7 +154,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 .flow b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
 .flow .n { font: 600 11px var(--mono); color: var(--accent); }
 .src { white-space: pre-wrap; font: 13px/1.55 var(--mono); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 280px; overflow: auto; }
-.src mark { background: #ffe4e6; color: #9f1239; border-radius: 3px; padding: 0 2px; }
+.src mark { background: #ececec; color: #111; border-radius: 3px; padding: 0 2px; }
 .copilot > *, .notes-grid > *, .grid2 > *, .grid3 > * { min-width: 0; }
 @media (max-width: 960px) { .copilot, .notes-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) {
@@ -166,8 +165,20 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 }
 @media (max-width: 560px) { .nl { grid-template-columns: 1fr; } }
   </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/inference-margin/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Inference Margin · AI unit economics and GPU gross margin · Zoe Li">
+  <meta property="og:description" content="What an AI product really earns per customer, after the GPUs. Hosted token cost, cache, model mix, and a rate card that is cited before it enters the model.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/inference-margin/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Inference Margin · AI unit economics and GPU gross margin · Zoe Li">
+  <meta name="twitter:description" content="What an AI product really earns per customer, after the GPUs. Hosted token cost, cache, model mix, and a rate card that is cited before it enters the model.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
 </head>
-<body>
+<body class="fpa">
   <div hidden aria-hidden="true">
 <svg xmlns="http://www.w3.org/2000/svg">
   <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></symbol>
@@ -199,7 +210,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
     <a class="brand" href="#"><span class="mark"><svg class="i"><use href="#bolt"/></svg></span>Inference Margin</a>
     <nav>
       <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
-      <a class="gh" href="/">Home</a>
+      <a class="gh" href="/#projects">Home</a>
       <a class="gh" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a>
     </nav>
   </header>
@@ -212,8 +223,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
       <p class="why">A rate card can be pasted and cited. A scenario can be typed in plain English. The language layer may map a request or a quote. It never computes a margin and never writes a number the engine did not produce.</p>
       <div class="cta">
         <a class="btn primary" href="#try"><svg class="i"><use href="#arrow-down"/></svg>Open the margin model</a>
-        <a class="btn" href="#method"><svg class="i"><use href="#book"/></svg>Read the method</a>
-        <a class="btn" href="/"><svg class="i"><use href="#arrow-out"/></svg>Homepage</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a>
       </div>
       <p class="byline"><a href="/">Zoe Li</a> · MIT · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">Source</a> · Sample: a synthetic December for a fictional AI writing product</p>
     </section>
@@ -265,7 +276,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
               <button type="button" data-v="self" aria-pressed="false">Self-hosted GPUs</button>
             </div>
             <svg class="chart" id="wf" viewBox="0 0 640 250" role="img" aria-label="Gross profit bridge"></svg>
-            <div class="legend"><span><i style="background:#fecdd3"></i>Base</span><span><i style="background:#16a34a"></i>Favorable</span><span><i style="background:#e11d48"></i>Unfavorable</span><span><i style="background:#be123c"></i>Scenario</span></div>
+            <div class="legend"><span><i style="background:#d0d0d0"></i>Base</span><span><i style="background:#888"></i>Favorable</span><span><i style="background:#444444"></i>Unfavorable</span><span><i style="background:#111111"></i>Scenario</span></div>
             <div class="wf-tie" id="wf-tie"></div>
           </div>
           <div class="card">
@@ -292,7 +303,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
         <div class="card">
           <h3><span class="ic"><svg class="i"><use href="#coins"/></svg></span>Cost stack, this scenario</h3>
           <svg class="chart" id="stack" viewBox="0 0 640 260" role="img" aria-label="Cost stack by plan"></svg>
-          <div class="legend"><span><i style="background:#be123c"></i>Inference</span><span><i style="background:#fda4af"></i>Other COGS</span><span><i style="background:#16a34a"></i>Gross profit</span></div>
+          <div class="legend"><span><i style="background:#111111"></i>Inference</span><span><i style="background:#b0b0b0"></i>Other COGS</span><span><i style="background:#888"></i>Gross profit</span></div>
         </div>
       </div>
 
@@ -312,7 +323,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
       <div class="card" style="margin-top:16px">
         <h3><span class="ic"><svg class="i"><use href="#bolt"/></svg></span>Reserved vs on-demand <span class="right">self-hosted comparison</span></h3>
         <svg class="chart" id="curve" viewBox="0 0 640 240" role="img" aria-label="GPU cost versus utilization"></svg>
-        <div class="legend"><span><i style="background:#94a3b8"></i>All on-demand</span><span><i style="background:#be123c"></i>80% reserved</span></div>
+        <div class="legend"><span><i style="background:#94a3b8"></i>All on-demand</span><span><i style="background:#111111"></i>80% reserved</span></div>
         <p class="note" id="gpu-note"></p>
       </div>
 
@@ -420,19 +431,19 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
     </section>
   </main>
 
-  <footer>
+    <footer>
     <div class="family">
-      <a href="https://ziyuli23.github.io/evm-dashboard/"><svg class="i"><use href="#gauge"/></svg>Earned Value</a>
-      <a href="https://ziyuli23.github.io/schedule-risk/"><svg class="i"><use href="#dice"/></svg>Schedule Risk</a>
-      <a href="https://ziyuli23.github.io/variance-notes/"><svg class="i"><use href="#pen"/></svg>Variance Notes</a>
-      <a href="https://ziyuli23.github.io/kitchen-table-finance/"><svg class="i"><use href="#home"/></svg>Kitchen-Table Finance</a>
-      <a href="https://ziyuli23.github.io/hydrogen-lcoh/"><svg class="i"><use href="#drop"/></svg>Cost of Hydrogen</a>
-      <a href="/forecast-copilot/"><svg class="i"><use href="#chart"/></svg>Forecast Copilot</a>
-      <a href="/inference-margin/" aria-current="page"><svg class="i"><use href="#bolt"/></svg>Inference Margin</a>
-      <a href="/accrual-detective/"><svg class="i"><use href="#check"/></svg>Accrual Detective</a>
-      <a href="/headcount-aop/"><svg class="i"><use href="#user"/></svg>Headcount &amp; AOP</a>
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/" aria-current="page">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
     </div>
-    <div>Built by <a href="/">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a> · MIT License · All sample data is synthetic.</div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/ziyuli23.github.io/tree/main/inference-margin">GitHub</a> · MIT License · All sample data is synthetic.</div>
   </footer>
 
   <script>
@@ -1113,7 +1124,7 @@ const IM = (() => {
       if (it.k === 'base' || it.k === 'end') { topV = Math.max(it.v, 0); botV = Math.min(it.v, 0); }
       else { const a = acc, b = acc + it.v; topV = Math.max(a, b); botV = Math.min(a, b); acc = b; }
       const y1 = y(topV), y2 = y(botV);
-      const fill = it.k === 'base' ? '#fecdd3' : it.k === 'end' ? '#be123c' : it.k === 'pos' ? '#16a34a' : '#e11d48';
+      const fill = it.k === 'base' ? '#d0d0d0' : it.k === 'end' ? '#111111' : it.k === 'pos' ? '#888888' : '#444444';
       svg += '<rect x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(1, y2 - y1) + '" rx="3" fill="' + fill + '"/>';
       const label = it.k === 'base' || it.k === 'end' ? money(it.v) : (it.v >= 0 ? '+' : '−') + money(Math.abs(it.v)).replace('−', '');
       svg += '<text x="' + (x + bw / 2) + '" y="' + (y1 - 4) + '" text-anchor="middle" fill="#333" font-weight="600">' + label.replace('−$', '−$') + '</text>';
@@ -1179,13 +1190,13 @@ const IM = (() => {
 
   function renderHistory() {
     const hist = IM.history(state.plans, state.rates, state.gpu);
-    const colors = { free: '#94a3b8', pro: '#be123c', team: '#7c3aed', ent: '#0f766e', api: '#b45309' };
+    const colors = { free: '#94a3b8', pro: '#111111', team: '#666666', ent: '#888888', api: '#444444' };
     const series = [
       { id: 'blend', color: '#111', pts: hist.map(h => h.gm) },
       ...['pro', 'team', 'ent', 'api'].map(id => ({ id, color: colors[id], pts: hist.map(h => h.byPlan[id]) })),
     ];
     lineChart($('hist'), series, v => Math.round(v * 100) + '%');
-    $('hist-leg').innerHTML = '<span><i style="background:#111"></i>Blended</span><span><i style="background:#be123c"></i>Pro</span><span><i style="background:#7c3aed"></i>Team</span><span><i style="background:#0f766e"></i>Enterprise</span><span><i style="background:#b45309"></i>API</span>';
+    $('hist-leg').innerHTML = '<span><i style="background:#111"></i>Blended</span><span><i style="background:#111111"></i>Pro</span><span><i style="background:#666666"></i>Team</span><span><i style="background:#888888"></i>Enterprise</span><span><i style="background:#444444"></i>API</span>';
   }
 
   function renderStack(P) {
@@ -1198,9 +1209,9 @@ const IM = (() => {
       const y = T + i * bh + 8;
       const w = v => Math.max(0, v / max * (W - L - R));
       svg += '<text x="' + (L - 8) + '" y="' + (y + 12) + '" text-anchor="end">' + r.name + '</text>';
-      svg += '<rect x="' + L + '" y="' + y + '" width="' + w(r.inference) + '" height="16" fill="#be123c"/>';
-      svg += '<rect x="' + (L + w(r.inference)) + '" y="' + y + '" width="' + w(r.other) + '" height="16" fill="#fda4af"/>';
-      if (r.gp > 0) svg += '<rect x="' + (L + w(r.cogs)) + '" y="' + y + '" width="' + w(r.gp) + '" height="16" fill="#16a34a"/>';
+      svg += '<rect x="' + L + '" y="' + y + '" width="' + w(r.inference) + '" height="16" fill="#111111"/>';
+      svg += '<rect x="' + (L + w(r.inference)) + '" y="' + y + '" width="' + w(r.other) + '" height="16" fill="#b0b0b0"/>';
+      if (r.gp > 0) svg += '<rect x="' + (L + w(r.cogs)) + '" y="' + y + '" width="' + w(r.gp) + '" height="16" fill="#888888"/>';
     });
     $('stack').innerHTML = svg;
   }
@@ -1219,7 +1230,7 @@ const IM = (() => {
     let d = '';
     pts.forEach((p, i) => { d += (i ? ' L' : 'M') + x(p[0]) + ' ' + y(p[1]); });
     let svg = '<line x1="' + x(0) + '" y1="' + y(0) + '" x2="' + x(1) + '" y2="' + y(1) + '" stroke="#ddd" stroke-dasharray="4 4"/>';
-    svg += '<path d="' + d + '" fill="none" stroke="#be123c" stroke-width="2"/>';
+    svg += '<path d="' + d + '" fill="none" stroke="#111111" stroke-width="2"/>';
     svg += '<text x="' + x(0.5) + '" y="' + (H - 8) + '" text-anchor="middle">Share of Pro users, lightest to heaviest</text>';
     $('lorenz').innerHTML = svg;
     $('heavy-note').textContent = 'The heaviest 5% of Pro users account for ' + pct1(P.scen.heavy.top5) + ' of Pro inference cost in this distribution.';
@@ -1234,7 +1245,7 @@ const IM = (() => {
     const y = v => T + (1 - v / yMax) * (H - T - B);
     const path = key => pts.map((p, i) => (i ? 'L' : 'M') + x(p.util) + ' ' + y(p[key])).join(' ');
     let svg = '<path d="' + path('onDemand') + '" fill="none" stroke="#94a3b8" stroke-width="2"/>';
-    svg += '<path d="' + path('reserved') + '" fill="none" stroke="#be123c" stroke-width="2"/>';
+    svg += '<path d="' + path('reserved') + '" fill="none" stroke="#111111" stroke-width="2"/>';
     svg += '<text x="' + x(0.3) + '" y="' + (H - 8) + '">30%</text><text x="' + x(0.95) + '" y="' + (H - 8) + '" text-anchor="end">95% utilization</text>';
     $('curve').innerHTML = svg;
     const g = P.scen.rows[0].gpu;
@@ -1622,5 +1633,6 @@ const IM = (() => {
   window.IMApp = { state, render, pack, verifyNotes, get lastCheck() { return lastCheck; } };
 })();
   </script>
+  <script src="/project-chrome.js" defer></script>
 </body>
 </html>

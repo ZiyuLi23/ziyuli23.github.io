@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitchen-Table Finance · retire, rent or buy, pay off debt · Zoe Li</title>
+  <meta name="description" content="Three household money questions worked the way a finance team would: retirement odds with Monte Carlo, rent vs. buy break-even, and debt payoff avalanche vs. snowball.">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    :root { --accent: #0f766e; --accent-soft: #f0fdfa; }
+    .tool { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+    .controls { gap: 14px; }
+    .card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+    .result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .result > div { background: var(--bg-soft); border-radius: 12px; padding: 12px 14px; }
+    .result .k { font-size: 12px; color: var(--muted); }
+    .result .v { font-size: 22px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .result .v.big { color: var(--accent); }
+    .result .s { font-size: 12px; color: var(--faint); }
+    .costs { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .costs b { color: var(--ink); font-weight: 600; text-align: right; }
+    .costs .tot { border-top: 1px solid var(--line); padding-top: 4px; color: var(--ink); font-weight: 600; }
+    table.t td, table.t th { padding: 6px 6px; }
+    table.t input.num { width: 78px; }
+    table.t td:first-child input { min-width: 120px; }
+    #debt .tool { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 900px) { #debt .tool { grid-template-columns: 1fr; } }
+    .add { margin-top: 8px; font: 500 12.5px var(--sans); color: var(--accent); background: none; border: 0; cursor: pointer; padding: 4px 0; }
+    .del { border: 0; background: none; color: #bbb; cursor: pointer; font-size: 16px; line-height: 1; }
+    .del:hover { color: var(--bad); }
+    .order { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .order ol { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+    .order ol b { color: var(--ink); font-weight: 600; }
+    .order h4 { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .order h4 i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+    @media (max-width: 900px) { .tool { grid-template-columns: 1fr; } .result { grid-template-columns: 1fr 1fr; } }
+  </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/kitchen-table-finance/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kitchen-Table Finance · retire, rent or buy, pay off debt · Zoe Li">
+  <meta property="og:description" content="Three household money questions worked the way a finance team would: retirement odds with Monte Carlo, rent vs. buy break-even, and debt payoff avalanche vs. snowball.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/kitchen-table-finance/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kitchen-Table Finance · retire, rent or buy, pay off debt · Zoe Li">
+  <meta name="twitter:description" content="Three household money questions worked the way a finance team would: retirement odds with Monte Carlo, rent vs. buy break-even, and debt payoff avalanche vs. snowball.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="assets/icons.svg#home"/></svg></span>Kitchen-Table Finance</a>
+    <nav>
+      <a href="#retire">Retire</a><a href="#home">Rent or buy</a><a href="#debt">Debt</a><a href="#method">Method</a>
+      <a class="gh" href="/#projects">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Personal finance · Monte Carlo · No sign-up</span>
+      <h1>The kitchen-table questions,<br><em>with real math</em>.</h1>
+      <p class="lede">Can we retire? Should we buy? Which debt goes first?</p>
+      <p class="why">Three questions every household argues about, worked the way a finance team would work them: with ranges instead of one magic number, every cost on the table, and the formulas in plain sight. Nothing you type leaves this page.</p>
+      <div class="cta">
+        <a class="btn primary" href="#retire"><svg class="i"><use href="assets/icons.svg#arrow-down"/></svg>Start with retirement</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · Sample: a synthetic household. Education, not advice.</p>
+    </section>
+
+    <section class="stats reveal" id="stats"></section>
+
+    <!-- 01 retire -->
+    <section class="sec" id="retire">
+      <span class="sec-tag">01 / Retire</span>
+      <h2>Will the money last?</h2>
+      <p class="sub">Five thousand possible markets, in today's dollars. The dashed line is what a spreadsheet with a flat average return says. Real markets don't move in a straight line, and the order of good and bad years matters.</p>
+      <div class="tool">
+        <div class="card controls" id="rc">
+          <label class="field">Age now <output></output><input type="range" data-k="age" min="20" max="70" step="1"></label>
+          <label class="field">Retire at <output></output><input type="range" data-k="retireAge" min="45" max="75" step="1"></label>
+          <label class="field">Saved so far <output></output><input type="range" data-k="balance" min="0" max="2000000" step="10000"></label>
+          <label class="field">Saving per year <output></output><input type="range" data-k="contrib" min="0" max="80000" step="1000"></label>
+          <label class="field">Spending per year in retirement <output></output><input type="range" data-k="spend" min="10000" max="200000" step="1000"></label>
+          <label class="field">Average real return <output></output><input type="range" data-k="mean" min="0" max="0.09" step="0.005"></label>
+          <label class="field">Volatility (yearly swing) <output></output><input type="range" data-k="sd" min="0" max="0.25" step="0.01"></label>
+          <p class="note" style="margin:0">Spending means what comes from savings, after Social Security or a pension. Plan runs to age 95.</p>
+        </div>
+        <div class="card">
+          <h3>Savings by age, today's dollars <span class="right">shaded: middle 50% and 80% of outcomes</span></h3>
+          <div class="chart-wrap"><svg class="chart" id="fan"></svg></div>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Median</span><span><i style="background:#111;height:2px"></i>Flat-return spreadsheet (dashed)</span></div>
+          <div class="result" id="rres"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 home -->
+    <section class="sec" id="home">
+      <span class="sec-tag">02 / Rent or buy</span>
+      <h2>When does buying pull ahead?</h2>
+      <p class="sub">A fair fight: the renter invests the down payment and closing costs, and whoever has the cheaper month invests the difference. Net worth for the buyer counts the house after selling costs.</p>
+      <div class="tool">
+        <div class="card controls" id="hc">
+          <label class="field">Home price <output></output><input type="range" data-k="price" min="150000" max="2000000" step="10000"></label>
+          <label class="field">Down payment <output></output><input type="range" data-k="down" min="0.03" max="0.5" step="0.01"></label>
+          <label class="field">Mortgage rate <output></output><input type="range" data-k="rate" min="0.02" max="0.1" step="0.00125"></label>
+          <label class="field">Rent for a similar place, per month <output></output><input type="range" data-k="rent" min="800" max="8000" step="50"></label>
+          <label class="field">Home price growth per year <output></output><input type="range" data-k="appreciation" min="0" max="0.07" step="0.0025"></label>
+          <label class="field">Rent growth per year <output></output><input type="range" data-k="rentGrowth" min="0" max="0.07" step="0.0025"></label>
+          <label class="field">Return on invested savings <output></output><input type="range" data-k="invest" min="0" max="0.1" step="0.0025"></label>
+          <label class="field">Property tax <output></output><input type="range" data-k="tax" min="0" max="0.025" step="0.001"></label>
+        </div>
+        <div class="card">
+          <h3>Net worth if you buy vs. rent</h3>
+          <div class="chart-wrap"><svg class="chart" id="rvb"></svg></div>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Buy</span><span><i style="background:#f59e0b"></i>Rent and invest</span></div>
+          <div class="result" id="hres"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 debt -->
+    <section class="sec" id="debt">
+      <span class="sec-tag">03 / Pay off debt</span>
+      <h2>Highest rate first, or smallest balance first?</h2>
+      <p class="sub">Avalanche pays the highest rate first and always costs the least. Snowball clears the smallest balance first and gives early wins. See how much the difference really is for your debts.</p>
+      <div class="tool">
+        <div class="card">
+          <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#card"/></svg></span>Your debts</h3>
+          <div class="scroll-x"><table class="t"><thead><tr><th>Name</th><th>Balance</th><th>APR</th><th>Min/mo</th><th></th></tr></thead><tbody id="debts"></tbody></table></div>
+          <button class="add" id="add-debt">+ Add debt</button>
+          <div class="controls" style="margin-top:14px"><label class="field">Extra per month, above minimums <output></output><input type="range" id="extra" min="0" max="3000" step="25"></label></div>
+        </div>
+        <div class="card">
+          <h3>Total balance over time</h3>
+          <div class="chart-wrap"><svg class="chart" id="debtc"></svg></div>
+          <div class="result" id="dres"></div>
+          <div class="order" id="dorder"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">04 / How to read it</span>
+      <h2>Three things the simple calculators leave out.</h2>
+      <p class="sub">Each one changes the answer, and each one shows up in a chart above.</p>
+      <div class="grid3">
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#dice"/></svg></span>Order matters</h3><p>Two retirees with the same average return can end very differently. A crash in the first years of withdrawals does far more damage than one later. That's why the median sits below the dashed line.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#home"/></svg></span>The mortgage isn't the cost</h3><p>Taxes, insurance and upkeep add roughly 2% of the home's value every year, and buying and selling cost close to 9% together. Rent is the whole cost; the mortgage payment is only part of it.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#coins"/></svg></span>Rule of 72</h3><p id="r72">Divide 72 by the rate to get the years it takes money to double.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">05 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">The engine is <a href="https://github.com/ZiyuLi23/kitchen-table-finance/blob/main/src/money.js">src/money.js</a>, under 150 lines, with tests. Seeded, so the same inputs always give the same answer.</p>
+      <div class="grid2">
+        <div class="card"><h3>Retirement, each of 5,000 runs</h3>
+<div class="formula">σ² = ln(1 + sd² / (1 + mean)²)
+μ  = ln(1 + mean) − σ²/2
+<b>return</b> = exp(μ + σ·z) − 1,   z ~ N(0,1)
+<b>balance</b> = balance × (1 + return)
+          + saving (before retiring)
+          − spending (after)
+<b>success</b> = share of runs never hitting $0</div></div>
+        <div class="card"><h3>Rent vs. buy, each month</h3>
+<div class="formula"><b>own</b>  = P&amp;I + (tax + insurance + upkeep) × value / 12
+<b>rent</b> = rent, growing yearly
+cheaper side invests the difference
+<b>buyer</b>  = value × (1 − selling) − loan + investments
+<b>renter</b> = (down + closing) grown + investments
+<b>break-even</b> = first year buyer stays ahead</div></div>
+        <div class="card"><h3>Debt payoff, each month</h3>
+<div class="formula">interest = balance × APR / 12
+pay every minimum
+budget left → target debt
+  <b>avalanche</b>: highest APR first
+  <b>snowball</b>:  smallest balance first
+paid-off minimums roll into the next target</div></div>
+        <div class="card"><h3>Mortgage and doubling</h3>
+<div class="formula"><b>payment</b> = L·r / (1 − (1 + r)⁻ⁿ)
+  r = rate / 12,  n = years × 12
+<b>rule of 72</b>  years ≈ 72 / (rate × 100)
+<b>exact</b>       years = ln 2 / ln(1 + rate)</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">06 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">Good for seeing how the pieces move. Not a financial plan.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No taxes.</b> No income tax on withdrawals, no mortgage interest deduction, no capital gains on the home or the portfolio.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Returns are independent each year.</b> Real markets have streaks and regimes. Fat tails are understated.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Spending is flat.</b> Real retirees cut back after bad years and spend more on health later.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Fixed-rate debts only.</b> No promo rates, balance transfers, or variable rates.</span></li>
+      </ul>
+    </section>
+  </main>
+
+    <footer>
+    <div class="family">
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/" aria-current="page">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
+    </div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/kitchen-table-finance">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+  <script type="module" src="assets/app.js"></script>
+  <script src="/project-chrome.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When will it really finish? · Schedule risk · Zoe Li</title>
+  <meta name="description" content="Monte Carlo schedule risk in the browser: three-point estimates, a risk register, correlation, criticality and P50/P80 dates.">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    :root { --accent: #7c3aed; --accent-soft: #f5f3ff; }
+    .lede b { color: var(--accent); }
+    .tool { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+    .stack { display: grid; gap: 16px; }
+    .card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+    table.t.edit td { padding: 2px 4px; }
+    table.t.edit th { padding: 6px 4px; }
+    table.t.edit td:first-child input { min-width: 150px; }
+    #risks td:first-child input { min-width: 210px; }
+    table.t.edit input.num { width: 52px; }
+    table.t.edit input.deps { width: 92px; text-align: left; font-family: var(--mono); font-size: 12px; }
+    table.t.edit select { font: inherit; font-size: 12.5px; border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 4px; max-width: 150px; }
+    table.t.edit select:hover { border-color: var(--line); }
+    .id { font: 11px var(--mono); color: var(--faint); }
+    .crit { color: var(--accent); font-weight: 700; }
+    .scroll-x { overflow-x: auto; }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; align-items: end; }
+    .settings .lbl { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .seed { display: flex; gap: 6px; align-items: center; }
+    .seed input { width: 70px; font: 600 13px var(--sans); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+    .add { margin-top: 8px; font: 500 12.5px var(--sans); color: var(--accent); background: none; border: 0; cursor: pointer; padding: 4px 0; }
+    .drivers { display: grid; gap: 8px; }
+    .drv { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; align-items: center; font-size: 13px; }
+    .drv .m { display: flex; align-items: center; gap: 8px; }
+    .drv .b { flex: 1; height: 8px; border-radius: 6px; background: #f3f4f6; position: relative; overflow: hidden; }
+    .drv .b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; transition: width .4s; }
+    .drv .b.c i { background: var(--accent); } .drv .b.s i { background: #f59e0b; }
+    .drv .m em { font-style: normal; width: 34px; text-align: right; font-size: 12px; color: #555; font-variant-numeric: tabular-nums; }
+    .drv-head { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+    .picker { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
+    .picker .big { font-size: 26px; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .picker .lbl { font-size: 13px; color: var(--muted); }
+    @media (max-width: 1000px) { .tool { grid-template-columns: 1fr; } .drv { grid-template-columns: 120px 1fr 1fr; } }
+  </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/schedule-risk/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="When will it really finish? · Schedule risk · Zoe Li">
+  <meta property="og:description" content="Monte Carlo schedule risk in the browser: three-point estimates, a risk register, correlation, criticality and P50/P80 dates.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/schedule-risk/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="When will it really finish? · Schedule risk · Zoe Li">
+  <meta name="twitter:description" content="Monte Carlo schedule risk in the browser: three-point estimates, a risk register, correlation, criticality and P50/P80 dates.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="assets/icons.svg#dice"/></svg></span>Schedule Risk</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/#projects">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Project management · Monte Carlo · PERT</span>
+      <h1>When will it <em>really</em> finish?</h1>
+      <p class="lede" id="lede">The plan says one date. The odds say something else.</p>
+      <p class="why">Give each task a best, likely and worst case. List the risks that keep you up at night. Then run the project ten thousand times and see which dates you can actually promise, and which task is really driving them.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="assets/icons.svg#arrow-down"/></svg>Run the sample project</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · Sample: a synthetic nine-task ERP rollout</p>
+    </section>
+
+    <section class="stats reveal" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Change an estimate. Watch the odds move.</h2>
+      <p class="sub">Durations are working days. "After" lists the IDs a task waits for. Purple names are on the critical path in the plan.</p>
+      <div class="tool">
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#list"/></svg></span>Tasks <span class="right">best · likely · worst</span></h3>
+            <div class="scroll-x"><table class="t edit"><thead><tr><th>Task</th><th>ID</th><th>Best</th><th>Likely</th><th>Worst</th><th>After</th><th>$/day</th></tr></thead><tbody id="tasks"></tbody></table></div>
+            <button class="add" id="add-task">+ Add task</button>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#alert"/></svg></span>Risk register <span class="right">if it happens, it adds days</span></h3>
+            <div class="scroll-x"><table class="t edit"><thead><tr><th>Risk</th><th>Chance</th><th>+Days</th><th>Hits task</th></tr></thead><tbody id="risks"></tbody></table></div>
+            <button class="add" id="add-risk">+ Add risk</button>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#layers"/></svg></span>Simulation</h3>
+            <div class="settings" style="margin-top:10px">
+              <div><div class="lbl">Distribution</div><div class="seg" id="dist"><button data-v="pert" aria-pressed="true">PERT</button><button data-v="tri" aria-pressed="false">Triangular</button></div></div>
+              <div><div class="lbl">Runs</div><div class="seg" id="runs"><button data-v="1000" aria-pressed="false">1k</button><button data-v="10000" aria-pressed="true">10k</button><button data-v="50000" aria-pressed="false">50k</button></div></div>
+              <label class="field">Correlation between tasks <output></output><input type="range" id="rho" min="0" max="0.9" step="0.05" value="0.3"></label>
+              <div><div class="lbl">Random seed (same seed, same answer)</div><div class="seed"><input id="seed" value="42" inputmode="numeric"><button class="btn" id="reroll" style="padding:7px 10px"><svg class="i"><use href="assets/icons.svg#refresh"/></svg>New seed</button></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h3>Finish date, 10,000 futures <span class="right" id="runs-note"></span></h3>
+            <div class="chart-wrap"><svg class="chart" id="hist"></svg></div>
+          </div>
+          <div class="card">
+            <h3>Chance of finishing by…</h3>
+            <div class="chart-wrap"><svg class="chart" id="scurve"></svg></div>
+            <div class="picker">
+              <label class="field" style="grid-column:1/-1">Pick a date <output id="pick-date"></output><input type="range" id="pick" min="0" max="100" value="50"></label>
+              <span class="lbl">Chance the project is done by then</span><span class="big" id="pick-p">–</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#flag"/></svg></span>What really drives the date</h3>
+            <div class="drivers" id="drivers" style="margin-top:12px"></div>
+            <p class="note">Criticality: share of futures where the task was on the critical path. Sensitivity: how strongly its duration moves the finish date (correlation).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Promise the P80, not the plan.</h2>
+      <p class="sub">A plan built from "likely" durations is the most likely outcome of each task, not of the project. Those are different things.</p>
+      <div class="grid3">
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#scale"/></svg></span>P50 and P80</h3><p>P50: a coin flip. P80: you'd be late one time in five. Most sponsors want the P80 date, plus a plan to pull it in.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#layers"/></svg></span>Merge bias</h3><p>When two paths must both finish before the next task, the later of the two sets the pace. Parallel work makes projects later, not earlier.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#flag"/></svg></span>The driver isn't the biggest task</h3><p>The task that moves your date is the one with the widest, riskiest range on the critical path, often a small task with a nasty risk attached.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">The engine is <a href="https://github.com/ZiyuLi23/schedule-risk/blob/main/src/risk.js">src/risk.js</a>, about 150 lines with tests. Seeded, so any result can be reproduced exactly.</p>
+      <div class="grid2">
+        <div class="card"><h3>Task durations</h3>
+<div class="formula"><b>PERT</b>  Beta(α, β) on [a, b], λ = 4
+      α = 1 + 4(m − a)/(b − a)
+      β = 1 + 4(b − m)/(b − a)
+      mean = (a + 4m + b) / 6
+<b>Triangular</b>  inverse CDF, closed form</div></div>
+        <div class="card"><h3>Correlation (Gaussian copula)</h3>
+<div class="formula">z₀ ~ N(0,1)          shared "how's the year going"
+zᵢ ~ N(0,1)          task's own luck
+<b>uᵢ</b> = Φ(ρ·z₀ + √(1−ρ²)·zᵢ)
+<b>durationᵢ</b> = F⁻¹ᵢ(uᵢ)</div></div>
+        <div class="card"><h3>Each of the N runs</h3>
+<div class="formula">1. draw every duration as above
+2. each risk fires with probability p → +days
+3. forward pass: <b>start</b> = max(finish of preds)
+                 <b>finish</b> = start + duration
+4. project end = max(finish)</div></div>
+        <div class="card"><h3>Outputs</h3>
+<div class="formula"><b>Pk</b>           k-th percentile of project end
+<b>P(plan)</b>      share of runs ≤ plan end
+<b>Criticality</b>  share of runs on critical path
+<b>Sensitivity</b>  corr(task duration, project end)
+<b>Cost</b>         Σ duration × $/day  (time-driven)</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">Monte Carlo makes your estimates honest about uncertainty. It can't make bad estimates good.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Garbage in, confident garbage out.</b> Ranges from a team that has never missed a date are usually too narrow.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Finish-to-start links only.</b> No lags, leads, or start-to-start overlaps.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No resource leveling.</b> It assumes people are available when a task can start.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Simple calendar.</b> Monday to Friday, no holidays. Cost is duration × burn rate; fixed costs aren't modeled.</span></li>
+      </ul>
+    </section>
+  </main>
+
+    <footer>
+    <div class="family">
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/" aria-current="page">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
+    </div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/schedule-risk">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+  <script type="module" src="assets/app.js"></script>
+  <script src="/project-chrome.js" defer></script>
+</body>
+</html>

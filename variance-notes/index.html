@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Variance Notes · month-end commentary, first draft · Zoe Li</title>
+  <meta name="description" content="Budget vs. actual in, materiality screen, operating income bridge and a first draft of the variance commentary out. Optional AI polish with a number check.">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    :root { --accent: #b45309; --accent-soft: #fffbeb; }
+    .tool { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+    .stack { display: grid; gap: 16px; }
+    .tool > .stack:last-child { position: sticky; top: 72px; }
+    @media (max-width: 1000px) { .tool > .stack:last-child { position: static; } }
+    .card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+    .scroll-x { overflow-x: auto; }
+    table.t td, table.t th { padding: 7px 6px; }
+    table.t tr.mat td { background: #fffdf5; }
+    table.t tr.mat td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+    table.t tr:not(.mat) td { color: #999; }
+    table.t td.acct { font-weight: 500; white-space: nowrap; }
+    table.t tr:not(.mat) td.acct { font-weight: 400; }
+    table.t input.drv { text-align: left; min-width: 190px; font-size: 13px; }
+    table.t input.drv::placeholder { color: var(--accent); opacity: .8; }
+    table.t input.amt { width: 84px; }
+    .f { color: var(--good); } .u { color: var(--bad); }
+    tr:not(.mat) .f, tr:not(.mat) .u { color: inherit; }
+    .th-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 18px; align-items: end; margin: 12px 0 4px; }
+    .th-row .lbl { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .io { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .io .btn { padding: 8px 12px; font-size: 13px; }
+    textarea.draft { width: 100%; min-height: 600px; resize: vertical; font: 14px/1.65 var(--sans); color: #222; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 10px; background: #fff; }
+    textarea.draft:focus { outline: none; border-color: var(--accent); }
+    .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+    .check.ok { background: #f0fdf4; color: #166534; } .check.bad { background: #fef2f2; color: #991b1b; } .check.todo { background: var(--accent-soft); color: #92400e; }
+    .check svg.i { margin-top: 2px; }
+    .check code { font: 600 12.5px var(--mono); background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 4px; }
+    details.ai { margin-top: 12px; border: 1px dashed #e5e5e5; border-radius: 12px; padding: 10px 14px; }
+    details.ai summary { cursor: pointer; font-size: 13.5px; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+    details.ai summary::-webkit-details-marker { display: none; }
+    details.ai[open] summary { margin-bottom: 10px; }
+    .ai-row { display: flex; gap: 8px; }
+    .ai-row input { flex: 1; font: 13px var(--mono); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+    .ai-row input:focus { outline: none; border-color: var(--accent); }
+    .ai p { font-size: 12.5px; color: var(--faint); margin: 8px 0 0; }
+    .tabs { margin-left: auto; }
+    .tabs button { padding: 6px 10px; font-size: 12.5px; }
+    @media (max-width: 1000px) { .tool { grid-template-columns: 1fr; } .th-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/variance-notes/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Variance Notes · month-end commentary, first draft · Zoe Li">
+  <meta property="og:description" content="Budget vs. actual in, materiality screen, operating income bridge and a first draft of the variance commentary out. Optional AI polish with a number check.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/variance-notes/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Variance Notes · month-end commentary, first draft · Zoe Li">
+  <meta name="twitter:description" content="Budget vs. actual in, materiality screen, operating income bridge and a first draft of the variance commentary out. Optional AI polish with a number check.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="assets/icons.svg#pen"/></svg></span>Variance Notes</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#read">How to read it</a><a href="#method">Method</a><a href="#limits">Limits</a>
+      <a class="gh" href="/#projects">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/variance-notes">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">FP&amp;A · Budget vs. actual · Month-end close</span>
+      <h1>Explain the month, <em>not the math</em>.</h1>
+      <p class="lede">Every close, someone writes "Freight was $58K over budget." The reader already knew that. They wanted to know why.</p>
+      <p class="why">Load a budget-vs-actual. It screens what's material, builds the bridge, and writes the sentences nobody enjoys writing. Wherever only a person knows the reason, it leaves a blank instead of guessing.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="assets/icons.svg#arrow-down"/></svg>Open the sample month</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/variance-notes">GitHub</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · Sample: a synthetic month for a regional services business</p>
+    </section>
+
+    <section class="stats reveal" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Type the why. The rest writes itself.</h2>
+      <p class="sub">Highlighted rows cross the threshold. Fill a driver in the last column and watch the draft update. Edit any budget or actual, or load your own CSV.</p>
+      <div class="tool">
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#list"/></svg></span>Budget vs. actual <span class="right" id="title"></span></h3>
+            <div class="th-row">
+              <label class="field">Material if over <output></output><input type="range" id="abs" min="10000" max="250000" step="5000" value="50000"></label>
+              <label class="field">or over <output></output><input type="range" id="pct" min="0.01" max="0.3" step="0.01" value="0.1"></label>
+              <div><div class="lbl">Rule</div><div class="seg" id="rule"><button data-v="or" aria-pressed="true">Either</button><button data-v="and" aria-pressed="false">Both</button></div></div>
+            </div>
+            <div class="scroll-x"><table class="t"><thead><tr><th>Account</th><th>Budget</th><th>Actual</th><th>Var</th><th>%</th><th style="text-align:left">Why it moved</th></tr></thead><tbody id="rows"></tbody></table></div>
+            <div class="io">
+              <label class="btn"><svg class="i"><use href="assets/icons.svg#upload"/></svg>Load CSV<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+              <a class="btn" href="data/sample-month.csv" download><svg class="i"><use href="assets/icons.svg#download"/></svg>Template</a>
+              <button class="btn" id="dl-csv"><svg class="i"><use href="assets/icons.svg#download"/></svg>Export table</button>
+              <button class="btn" id="reset"><svg class="i"><use href="assets/icons.svg#refresh"/></svg>Sample</button>
+            </div>
+            <p class="note" id="err"></p>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#layers"/></svg></span>Operating income bridge <span class="right">budget → actual</span></h3>
+            <div class="chart-wrap"><svg class="chart" id="bridge"></svg></div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#pen"/></svg></span>Commentary <span class="seg tabs" id="view"><button data-v="draft" aria-pressed="true">Draft</button><button data-v="polish" aria-pressed="false" disabled>Polished</button></span></h3>
+            <textarea class="draft" id="draft" spellcheck="true"></textarea>
+            <div class="check" id="check"></div>
+            <div class="io">
+              <button class="btn" id="copy"><svg class="i"><use href="assets/icons.svg#check"/></svg>Copy</button>
+              <button class="btn" id="dl-md"><svg class="i"><use href="assets/icons.svg#download"/></svg>Download .md</button>
+            </div>
+            <details class="ai">
+              <summary><svg class="i"><use href="assets/icons.svg#sparkle"/></svg>Optional: polish the wording with Claude</summary>
+              <div class="ai-row"><input id="key" type="password" placeholder="Your Anthropic API key (sk-ant-…)" autocomplete="off"><button class="btn primary" id="polish">Polish</button></div>
+              <p>Off by default. The key stays in this tab and goes only to api.anthropic.com. The model may reword; it may not add a number. The check above flags it if it does.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="read">
+      <span class="sec-tag">02 / How to read it</span>
+      <h2>Good commentary answers three questions.</h2>
+      <p class="sub">How big, is it good or bad, and will it happen again. The tool handles the first two. The third is yours.</p>
+      <div class="grid3">
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#scale"/></svg></span>Materiality</h3><p>Explain the lines that matter. A $1.5K utilities miss doesn't need a paragraph. Dollar and percent tests together catch both big lines and small lines that blew up.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#flag"/></svg></span>Favorable is about profit</h3><p>Revenue above budget is favorable. Expense above budget is not. The bridge colors every bar by what it did to operating income.</p></div>
+        <div class="card"><h3><span class="ic"><svg class="i"><use href="assets/icons.svg#clock"/></svg></span>Timing or permanent?</h3><p>"Renewals slipped into December" will reverse next month. "Resin price reset" won't. Say which, and the reader knows whether to change the forecast.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">03 / Method</span>
+      <h2>Rules first. Words second.</h2>
+      <p class="sub">Every sentence in the draft comes from a template in <a href="https://github.com/ZiyuLi23/variance-notes/blob/main/src/variance.js">src/variance.js</a>. No model is needed to get a complete draft; the polish step is a convenience.</p>
+      <div class="grid2">
+        <div class="card"><h3>Variance and sign</h3>
+<div class="formula"><b>variance</b>  = actual − budget
+<b>variance %</b> = variance / |budget|
+<b>impact</b>    = variance      (revenue)
+            = −variance     (expense)
+favorable  ⇔ impact ≥ 0</div></div>
+        <div class="card"><h3>Materiality</h3>
+<div class="formula"><b>Either</b>  |variance| ≥ $X  or  |variance %| ≥ Y
+<b>Both</b>    |variance| ≥ $X  and |variance %| ≥ Y
+ranked by |impact| on operating income</div></div>
+        <div class="card"><h3>Bridge</h3>
+<div class="formula"><b>Budget OI</b> = Σ revenue − Σ expense   (budget)
+  + impact of each material line
+  + impact of everything else
+<b>= Actual OI</b>                  (always ties)</div></div>
+        <div class="card"><h3>Number check</h3>
+<div class="formula">pull every $, %, K, M figure from the text
+match against figures in the data-built draft
+tolerance: rounding (±0.6% or ±$500)
+<b>anything unmatched is flagged</b>, not fixed</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">04 / Limits</span>
+      <h2>What it won't do.</h2>
+      <p class="sub">It writes the "what." The "why" still takes a phone call.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>It won't invent a reason.</b> No driver, no explanation: you get <code>[driver needed]</code>, on purpose.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No price / volume split.</b> It sees dollars, not units. Mix and rate analysis needs quantity data.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>One period.</b> Month vs. budget and vs. prior year. No YTD or forecast columns yet.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>The number check checks numbers.</b> It can't tell if a reworded cause is still true. Read the polish before you send it.</span></li>
+      </ul>
+    </section>
+  </main>
+
+    <footer>
+    <div class="family">
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/" aria-current="page">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/">Cost of Hydrogen</a>
+    </div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/variance-notes">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+  <script type="module" src="assets/app.js"></script>
+  <script src="/project-chrome.js" defer></script>
+</body>
+</html>

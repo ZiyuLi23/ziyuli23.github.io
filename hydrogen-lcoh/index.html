@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What does a kilo of clean hydrogen cost? · LCOH · Zoe Li</title>
+  <meta name="description" content="A transparent levelized cost of hydrogen model for electrolysis: capital recovery, O&M, stack replacement, power and water, with a utilization curve and a tornado chart.">
+  <link rel="stylesheet" href="assets/base.css">
+  <style>
+    :root { --accent: #0e7490; --accent-soft: #ecfeff; }
+    .tool { display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start; }
+    .controls { gap: 13px; }
+    .controls h4 { margin: 6px 0 -4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+    .stack { display: grid; gap: 16px; }
+    .card h3 .right { margin-left: auto; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+    .big { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; }
+    .big b { font-size: 54px; line-height: 1; font-weight: 700; letter-spacing: -.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .big span { color: var(--muted); }
+    .parts { display: grid; gap: 8px; margin-top: 14px; }
+    .part { display: grid; grid-template-columns: 14px 1fr auto 46px; gap: 10px; align-items: center; font-size: 13.5px; }
+    .part i { width: 12px; height: 12px; border-radius: 3px; }
+    .part b { font-variant-numeric: tabular-nums; }
+    .part em { font-style: normal; text-align: right; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; margin-top: 14px; }
+    .bar div { transition: width .3s; }
+    @media (max-width: 900px) { .tool { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="canonical" href="https://ziyuli23.github.io/hydrogen-lcoh/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What does a kilo of clean hydrogen cost? · LCOH · Zoe Li">
+  <meta property="og:description" content="A transparent levelized cost of hydrogen model for electrolysis: capital recovery, O&M, stack replacement, power and water, with a utilization curve and a tornado chart.">
+  <meta property="og:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <meta property="og:url" content="https://ziyuli23.github.io/hydrogen-lcoh/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="What does a kilo of clean hydrogen cost? · LCOH · Zoe Li">
+  <meta name="twitter:description" content="A transparent levelized cost of hydrogen model for electrolysis: capital recovery, O&M, stack replacement, power and water, with a utilization curve and a tornado chart.">
+  <meta name="twitter:image" content="https://ziyuli23.github.io/img/zoe-grad.jpg">
+  <link rel="stylesheet" href="/project-chrome.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><span class="mark"><svg class="i"><use href="assets/icons.svg#drop"/></svg></span>Cost of Hydrogen</a>
+    <nav>
+      <a href="#try">Try it</a><a href="#trap">Utilization</a><a href="#moves">Sensitivity</a><a href="#method">Method</a>
+      <a class="gh" href="/#projects">Home</a>
+      <a class="gh" href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Energy finance · Levelized cost · Electrolysis</span>
+      <h1>What does a kilo of<br><em>clean hydrogen</em> cost?</h1>
+      <p class="lede">Mostly two things: the power bill, and how many hours a year the plant actually runs.</p>
+      <p class="why">A levelized cost model, the same way a project finance team would build it: capital recovered at the cost of money, fixed O&amp;M, stack replacements, electricity and water, all per kilogram. Move a slider and see which assumption the answer really depends on.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try"><svg class="i"><use href="assets/icons.svg#arrow-down"/></svg>Open the sample plant</a>
+        <a class="btn" href="/#projects">Home</a>
+        <a class="btn" href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a>
+      </div>
+      <p class="byline"><a href="/">Zoe Li</a> · MIT · Sample: a generic 10 MW plant with round-number inputs</p>
+    </section>
+
+    <section class="stats reveal" id="stats"></section>
+
+    <section class="sec" id="try">
+      <span class="sec-tag">01 / Try it</span>
+      <h2>Build the plant. Read the cost.</h2>
+      <p class="sub">Real dollars, before tax. Defaults are illustrative round numbers, not a quote. Change them to your own.</p>
+      <div class="tool">
+        <div class="card controls" id="ctl">
+          <h4>Operations</h4>
+          <label class="field">Electricity price <output></output><input type="range" data-k="power" min="0" max="120" step="1"></label>
+          <label class="field">Capacity factor (share of hours running) <output></output><input type="range" data-k="cf" min="0.1" max="0.98" step="0.01"></label>
+          <label class="field">Energy use per kg <output></output><input type="range" data-k="kwhPerKg" min="45" max="65" step="0.5"></label>
+          <h4>Plant</h4>
+          <label class="field">Installed cost <output></output><input type="range" data-k="capex" min="500" max="4000" step="50"></label>
+          <label class="field">Fixed O&amp;M, of capex per year <output></output><input type="range" data-k="om" min="0.01" max="0.06" step="0.0025"></label>
+          <label class="field">Stack life <output></output><input type="range" data-k="stackLife" min="30000" max="120000" step="5000"></label>
+          <label class="field">Stack swap cost, of capex <output></output><input type="range" data-k="stackCost" min="0.05" max="0.4" step="0.01"></label>
+          <h4>Finance</h4>
+          <label class="field">Cost of capital (real) <output></output><input type="range" data-k="wacc" min="0.02" max="0.14" step="0.0025"></label>
+          <label class="field">Plant life <output></output><input type="range" data-k="life" min="10" max="30" step="1"></label>
+          <label class="field">Production credit, if any <output></output><input type="range" data-k="credit" min="0" max="3" step="0.05"></label>
+          <p class="note" style="margin:0">Credit is whatever you enter. Rules and eligibility vary and change; none is assumed.</p>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h3>Levelized cost of hydrogen</h3>
+            <div class="big"><b id="lc">–</b><span>per kg</span></div>
+            <div class="note" id="lc-sub" style="margin:0"></div>
+            <div class="bar" id="bar"></div>
+            <div class="parts" id="parts"></div>
+          </div>
+          <div class="card">
+            <h3><span class="ic"><svg class="i"><use href="assets/icons.svg#factory"/></svg></span>The plant in numbers</h3>
+            <div class="parts" id="facts"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="trap">
+      <span class="sec-tag">02 / The utilization trap</span>
+      <h2>Cheap power is part-time power.</h2>
+      <p class="sub">Solar and wind can be very cheap, but only for some hours. Fewer hours means the same capital spread over fewer kilos. Each line is one power price; the dot is your plant.</p>
+      <div class="card">
+        <div class="chart-wrap"><svg class="chart" id="cfc"></svg></div>
+        <div class="legend" id="cfl"></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="moves">
+      <span class="sec-tag">03 / What moves it</span>
+      <h2>Which assumption should you argue about?</h2>
+      <p class="sub">Each bar moves one input across a plausible range while holding the rest at your settings. Spend diligence time from the top down.</p>
+      <div class="card">
+        <div class="chart-wrap"><svg class="chart" id="tor"></svg></div>
+        <div class="legend"><span><i style="background:#67e8f9"></i>Input at the low end</span><span><i style="background:#fca5a5"></i>Input at the high end</span></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="method">
+      <span class="sec-tag">04 / Method</span>
+      <h2>Every formula, nothing hidden.</h2>
+      <p class="sub">The engine is <a href="https://github.com/ZiyuLi23/hydrogen-lcoh/blob/main/src/lcoh.js">src/lcoh.js</a>, about 60 lines, with a hand-checked test of the sample plant.</p>
+      <div class="grid2">
+        <div class="card"><h3>Output</h3>
+<div class="formula"><b>kg per year</b> = MW × 1,000 × 8,760 × CF
+              ÷ kWh per kg</div></div>
+        <div class="card"><h3>Capital recovery</h3>
+<div class="formula"><b>CRF</b> = r(1 + r)ⁿ / ((1 + r)ⁿ − 1)
+<b>capital $/kg</b> = capex × CRF ÷ kg per year</div></div>
+        <div class="card"><h3>Stack replacement</h3>
+<div class="formula">swap in year y when run-hours pass
+  a multiple of stack life (not the last year)
+<b>stack $/kg</b> = Σ swap cost / (1 + r)ʸ × CRF ÷ kg</div></div>
+        <div class="card"><h3>Running costs and total</h3>
+<div class="formula"><b>power</b> = kWh per kg × $/MWh ÷ 1,000
+<b>O&amp;M</b>   = capex × O&amp;M% ÷ kg per year
+<b>water</b> = L per kg ÷ 1,000 × $/m³
+<b>LCOH</b>  = capital + O&amp;M + stack + power + water
+        − credit</div></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="limits">
+      <span class="sec-tag">05 / Limits</span>
+      <h2>What it won't tell you.</h2>
+      <p class="sub">A levelized cost is a screening number. It says whether a project is worth a closer look, not whether it will get financed.</p>
+      <ul class="limits">
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Plant gate only.</b> No compression, storage, or delivery. Those can add as much again.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Flat price, flat output.</b> No hourly price shape, no degradation of efficiency over stack life.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>Pre-tax, real.</b> No tax, depreciation, debt sculpting or inflation. A full project model would add them.</span></li>
+        <li><svg class="i"><use href="assets/icons.svg#alert"/></svg><span><b>No policy view.</b> The credit slider is a number, not a reading of any law.</span></li>
+      </ul>
+    </section>
+  </main>
+
+    <footer>
+    <div class="family">
+      <a href="/forecast-copilot/">Forecast Copilot</a>
+      <a href="/inference-margin/">Inference Margin</a>
+      <a href="/accrual-detective/">Accrual Detective</a>
+      <a href="/headcount-aop/">Headcount &amp; AOP</a>
+      <a href="/evm-dashboard/">Earned Value</a>
+      <a href="/schedule-risk/">Schedule Risk</a>
+      <a href="/variance-notes/">Variance Notes</a>
+      <a href="/kitchen-table-finance/">Kitchen-Table Finance</a>
+      <a href="/hydrogen-lcoh/" aria-current="page">Cost of Hydrogen</a>
+    </div>
+    <div>Built by <a href="/#projects">Zoe Li</a> · <a href="https://github.com/ZiyuLi23/hydrogen-lcoh">GitHub</a> · MIT License · All sample data is synthetic.</div>
+  </footer>
+  <script type="module" src="assets/app.js"></script>
+  <script src="/project-chrome.js" defer></script>
+</body>
+</html>
