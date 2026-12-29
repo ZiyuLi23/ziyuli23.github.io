@@ -9,7 +9,7 @@
 // day, remembers return visitors and how much they've played (localStorage, this browser only), comments on the
 // section you're reading, and dresses by Los Angeles weather (Open-Meteo, no key), the holidays, and the season.
 // Preview hooks: ?cersei=<outfit>  ?holiday=xmas|newyear|cny|halloween  ?season=winter|spring|summer|fall
-//                ?idle=8  ?timer=5
+//                ?idle=8  ?timer=5  ?game=8
 (() => {
   const S = innerWidth < 600 ? 2 : 2.5;   // screen pixels per sprite pixel
   const W = 32, H = 23;              // sprite grid
@@ -296,23 +296,30 @@
   .cersei-more { position: fixed; z-index: 902; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff;
     color: #444; font: 700 13px/1 ui-monospace, Menlo, monospace; cursor: pointer; opacity: .75; }
   .cersei-more:hover, .cersei-more[aria-expanded="true"] { opacity: 1; }
-  .cersei-menu { position: fixed; z-index: 902; display: none; flex-wrap: nowrap; gap: 4px; max-width: min(520px, calc(100vw - 120px));
-    max-height: 44px; overflow-x: auto; overflow-y: hidden; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 10px 28px -12px rgba(0,0,0,.3); }
+  .cersei-menu { position: fixed; z-index: 902; display: none; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(640px, calc(100vw - 108px));
+    padding: 6px; border-radius: 12px; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 10px 28px -12px rgba(0,0,0,.3); }
   .cersei-menu button[disabled] { opacity: .45; cursor: default; }
   .cersei-menu.on { display: flex; }
   .cersei-menu button { font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #222;
     background: #f6f6f6; border: 1px solid #eee; border-radius: 999px; padding: 6px 8px; cursor: pointer; min-height: 28px; }
   .cersei-menu button:hover { border-color: #bbb; background: #fff; }
+  .cersei-menu button.on, .cersei-menu button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  .cersei-menu .pick { font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #111;
+    min-width: 52px; text-align: center; padding: 0 2px; }
+  .cersei-hud { position: fixed; z-index: 902; display: none; padding: 4px 8px; border-radius: 999px; background: #fff; border: 1px solid #e5e5e5;
+    color: #444; font: 600 11px/1 ui-monospace, Menlo, monospace; pointer-events: none; white-space: nowrap; }
+  .cersei-hud.on { display: block; }
   .cersei-bed { position: fixed; left: 10px; bottom: 10px; z-index: 900; display: none; align-items: center; gap: 8px;
     padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid #e5e5e5; background: #fff; color: #333;
     font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
   .cersei-bed.on { display: inline-flex; }
   body.cersei-away .cersei, body.cersei-away .cersei-toy, body.cersei-away .cersei-say, body.cersei-away .cersei-menu,
-  body.cersei-away .cersei-more, body.cersei-away .cersei-item, body.cersei-away .cersei-heart { display: none !important; }
+  body.cersei-away .cersei-more, body.cersei-away .cersei-item, body.cersei-away .cersei-heart, body.cersei-away .cersei-hud { display: none !important; }
   @media (max-width: 599px) {
     .cersei-say { max-width: min(210px, calc(100vw - 108px)); max-height: 72px; overflow: hidden; font-size: 12px; line-height: 1.35; padding: 6px 8px; }
-    .cersei-menu { max-width: calc(100vw - 52px); max-height: 44px; overflow-x: auto; overflow-y: hidden; }
+    .cersei-menu { max-width: calc(100vw - 52px); }
     .cersei-menu button { min-height: 32px; padding: 6px 8px; }
+    .cersei-menu .pick { min-width: 46px; }
     .cersei-more { width: 32px; height: 32px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -320,7 +327,7 @@
     .cersei-heart { opacity: 0; }
     .cersei-say, .cersei-toy, .cersei .zz { transition: none; }
   }
-  @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item, .cersei-heart, .cersei-menu, .cersei-more, .cersei-bed { display: none; } }`;
+  @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item, .cersei-heart, .cersei-menu, .cersei-more, .cersei-bed, .cersei-hud { display: none; } }`;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const el = Object.assign(document.createElement('div'), { className: 'cersei', title: 'Cersei' });
   el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Cersei the dog. Click to talk, double-click for a trick. Press M for her menu.'); el.tabIndex = 0;
@@ -332,9 +339,11 @@
   more.setAttribute('aria-label', 'Cersei menu'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
   const menu = Object.assign(document.createElement('div'), { className: 'cersei-menu' });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Cersei');
+  const hud = Object.assign(document.createElement('div'), { className: 'cersei-hud' });
+  hud.setAttribute('aria-live', 'polite');
   const bed = Object.assign(document.createElement('button'), { className: 'cersei-bed', type: 'button', title: 'Wake Cersei' });
   bed.setAttribute('aria-label', 'Wake Cersei');
-  document.body.append(el, say, more, menu, bed);
+  document.body.append(el, say, more, menu, hud, bed);
   const ctx = cv.getContext('2d');
   function toy(label, sprite, right) {
     const b = Object.assign(document.createElement('button'), { className: 'cersei-toy', type: 'button', title: label });
@@ -359,7 +368,8 @@
   let lastActive = Date.now();
   const IDLE_MS = Math.max(4, +(params.get('idle') || 50)) * 1000;
   const TIMER_SEC = Math.max(3, +(params.get('timer') || 60));
-  let dressed = LS.get('dress', null), timer = null, game = null;
+  const GAME_MS = Math.max(4000, +(params.get('game') || 16) * 1000);
+  let dressed = LS.get('dress', null), timer = null, game = null, extraPeek = null;
   const wear = () => dressed && OUTFITS[dressed.outfit] ? OUTFITS[dressed.outfit] : null;
   const G = 2600;                                   // gravity, px/s²
   const maxX = () => innerWidth - W * S - 92;       // leave room for the toys
@@ -398,7 +408,8 @@
   let lastEat = 0, askedAt = 0;
   const loadedAt = Date.now();
   function next(now) {
-    if (tucked || menuOpen || timer || game) { set('sit', timer || game ? 'happy' : 'normal', 2000, now); return; }
+    if (tucked || menuOpen || timer) { set('sit', timer ? 'happy' : 'normal', 2000, now); return; }
+    if (game) { chaseFly(now); return; }
     const r = Math.random(), night = partOfDay() === 'night';
     if (idleNap || Date.now() - lastActive > IDLE_MS) {
       idleNap = true;
@@ -465,7 +476,7 @@
     if ((face === 'normal' || face === 'look') && Math.random() < 0.006) { const f = face; face = 'blink'; setTimeout(() => { if (face === 'blink') face = f; }, 140); }
     if (state !== 'held') x = clampX(x);
     tickItems(now, dt);
-    tickTimer(); tickGame(now);
+    tickTimer(); tickGame(now, dt);
     if (!tucked && !menuOpen && !idleNap && !timer && !game && Date.now() - lastActive > IDLE_MS && awake()) {
       idleNap = true; hide(); yawnToSleep(now);
     }
@@ -577,6 +588,10 @@
       const dogTop = innerHeight - H * S - 2;
       let left = Math.max(48, mid() + W * S / 2 + 8);
       if (left + w > innerWidth - 8) left = Math.max(48, innerWidth - w - 8);
+      if (hud.classList.contains('on')) {
+        const hr = hud.getBoundingClientRect();
+        if (left + w > hr.left - 4) left = Math.max(48, hr.left - w - 6);
+      }
       say.style.left = left + 'px';
       const top = Math.max(laneTop + 4, Math.min(dogTop - h - 4, laneTop + 6));
       say.style.top = top + 'px';
@@ -834,13 +849,9 @@
     ['dress', 'Dress'], ['timer', 'Timer'], ['play', 'Play'],
     ['surprise', 'Surprise'], ['guide', 'Guide'], ['bed', 'Bed'],
   ];
-  const DRESS_ACTS = [
-    ['tee', 'Tee'], ['shirt', 'Shirt'], ['stripes', 'Stripes'], ['suit', 'Suit'],
-    ['sweater', 'Sweater'], ['hoodie', 'Hoodie'], ['raincoat', 'Rain'],
-    ['acc-season', 'Season'], ['acc-bow', 'Bow'], ['acc-bandana', 'Bandana'],
-    ['acc-none', 'No extra'], ['auto', 'Auto'], ['back', 'Back'],
-  ];
-  const TIMER_ACTS = [['t1', '1 min'], ['t5', '5 min'], ['tstop', 'Stop'], ['back', 'Back']];
+  const OUTFIT_KEYS = ['tee', 'shirt', 'stripes', 'suit', 'sweater', 'hoodie', 'raincoat'];
+  const OUTFIT_LABEL = { tee: 'Tee', shirt: 'Shirt', stripes: 'Stripes', suit: 'Suit', sweater: 'Sweater', hoodie: 'Hoodie', raincoat: 'Rain' };
+  const TIMER_ACTS = [['t1', '1 min'], ['t5', '5 min'], ['t25', '25 min'], ['tstop', 'Stop'], ['back', 'Back']];
   const DEMOS = [
     ['Forecast Copilot', '/forecast-copilot/'], ['Inference Margin', '/inference-margin/'],
     ['Accrual Detective', '/accrual-detective/'], ['Headcount & AOP', '/headcount-aop/'],
@@ -872,18 +883,52 @@
     if (wait) btn && btn.click();
     setTimeout(() => sel ? scrollToNode(document.querySelector(sel)) : scrollPage(0), wait);
   }
-  function renderMenu() {
-    const acts = menuMode === 'guide' ? guideActs()
-      : menuMode === 'dress' ? DRESS_ACTS
-      : menuMode === 'timer' ? TIMER_ACTS
-      : MAIN_ACTS;
+  function extraChoices() {
+    const list = [['season', 'Season'], ['bow', 'Bow']];
+    list.push(level() >= 2 ? ['bandana', 'Bandana'] : ['bandana', 'Later']);
+    list.push(['none', 'None']);
+    return list;
+  }
+  function shownOutfit() {
+    if (dressed && OUTFIT_LABEL[dressed.outfit]) return OUTFIT_LABEL[dressed.outfit];
+    return OUTFIT_LABEL[outfitKey()] || outfit.name;
+  }
+  function shownExtra() {
+    if (extraPeek) return extraPeek;
+    const acc = dressed ? (dressed.acc || 'none') : (level() >= 2 && !outfit.tie ? 'bandana' : (HOL ? 'none' : 'season'));
+    const hit = extraChoices().find(([id]) => id === acc);
+    return hit ? hit[1] : 'None';
+  }
+  function addBtn(id, label, extra) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.act = id; b.textContent = label;
+    if (extra) extra(b);
+    menu.appendChild(b);
+    return b;
+  }
+  function addPick(text, label) {
+    const s = document.createElement('span');
+    s.className = 'pick'; s.textContent = text; s.setAttribute('aria-label', label);
+    menu.appendChild(s);
+  }
+  function renderMenu(focusAct) {
     menu.innerHTML = '';
-    acts.forEach(([id, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.act = id; b.textContent = label;
-      if (id === 'acc-bandana' && level() < 2) { b.disabled = true; b.title = 'Unlocks when you are buddies'; b.textContent = 'Bandana · later'; }
-      menu.appendChild(b);
-    });
+    if (menuMode === 'dress') {
+      addBtn('out-prev', '◀', b => b.setAttribute('aria-label', 'Previous outfit'));
+      addPick(shownOutfit(), 'Outfit ' + shownOutfit());
+      addBtn('out-next', '▶', b => b.setAttribute('aria-label', 'Next outfit'));
+      addBtn('acc-prev', '◀', b => b.setAttribute('aria-label', 'Previous extra'));
+      addPick(shownExtra(), 'Extra ' + shownExtra());
+      addBtn('acc-next', '▶', b => b.setAttribute('aria-label', 'Next extra'));
+      addBtn('auto', 'Auto', b => { b.setAttribute('aria-pressed', dressed ? 'false' : 'true'); if (!dressed) b.classList.add('on'); });
+      addBtn('back', 'Back');
+    } else {
+      const acts = menuMode === 'guide' ? guideActs()
+        : menuMode === 'timer' ? TIMER_ACTS
+        : MAIN_ACTS;
+      acts.forEach(([id, label]) => addBtn(id, label));
+    }
+    if (focusAct) menu.querySelector(`[data-act="${focusAct}"]`)?.focus();
   }
   function openMenu(focusFirst) {
     if (tucked) return;
@@ -908,14 +953,17 @@
   function toggleMenu(focusFirst) { menuOpen ? closeMenu() : openMenu(focusFirst); }
   function doAct(id) {
     noteActive();
-    if (id === 'guide' || id === 'dress' || id === 'timer') { menuMode = id; renderMenu(); placeChrome(); menu.querySelector('button')?.focus(); return; }
+    if (id === 'guide' || id === 'dress' || id === 'timer') { extraPeek = null; menuMode = id; renderMenu(); placeChrome(); menu.querySelector('button')?.focus(); return; }
     if (id === 'back') { menuMode = 'main'; renderMenu(); placeChrome(); menu.querySelector('button')?.focus(); return; }
-    if (id.startsWith('acc-') || OUTFITS[id] || id === 'auto') { applyDress(id); return; }
+    if (id === 'out-prev' || id === 'out-next') { cycleOutfit(id === 'out-next' ? 1 : -1); renderMenu(id); placeChrome(); return; }
+    if (id === 'acc-prev' || id === 'acc-next') { cycleExtra(id === 'acc-next' ? 1 : -1); renderMenu(id); placeChrome(); return; }
+    if (id === 'auto') { extraPeek = null; applyDress('auto'); renderMenu('auto'); placeChrome(); return; }
     closeMenu();
     if (id === 'play') { startGame(); return; }
     if (id === 'surprise') { surprise(); return; }
     if (id === 't1') { startTimer(params.get('timer') ? TIMER_SEC : 60); return; }
     if (id === 't5') { startTimer(params.get('timer') ? TIMER_SEC : 300); return; }
+    if (id === 't25') { startTimer(params.get('timer') ? TIMER_SEC : 1500); return; }
     if (id === 'tstop') { stopTimer(false); return; }
     if (id === 'top') { scrollPage(0); quip('Back to the top.', 1600); return; }
     if (id === 'bed') { tuckAway(); return; }
@@ -926,19 +974,40 @@
     if (id === 'sideb') { goSide('b'); quip('Side B. The fun one.', 1800); return; }
     if (id === 'sidea') { goSide('a'); quip('Side A. Quiet paws.', 1800); return; }
   }
+  function keptAcc(outfitId) {
+    if (dressed) return dressed.acc || 'none';
+    if (level() >= 2 && !(OUTFITS[outfitId] && OUTFITS[outfitId].tie)) return 'bandana';
+    return HOL ? 'none' : 'season';
+  }
   function applyDress(id) {
+    extraPeek = null;
     if (id === 'auto') { dressed = null; LS.set('dress', null); }
     else if (id.startsWith('acc-')) {
-      if (id === 'acc-bandana' && level() < 2) { quip('Bandana comes later. Be my buddy first.', 2200); return; }
-      dressed = { outfit: (dressed && dressed.outfit) || outfitKey(), acc: id.slice(4) };
+      const acc = id.slice(4);
+      if (acc === 'bandana' && level() < 2) return;
+      dressed = { outfit: (dressed && dressed.outfit) || outfitKey(), acc };
       LS.set('dress', dressed);
     } else {
-      dressed = { outfit: id, acc: (dressed && dressed.acc) || 'season' };
+      dressed = { outfit: id, acc: keptAcc(id) };
       LS.set('dress', dressed);
     }
     outfit = baseOutfit = wear() || wardrobe();
-    quip(id === 'auto' ? 'Back to my own picks.' : 'How do I look?', 1600);
-    renderMenu(); placeChrome();
+  }
+  function cycleOutfit(step) {
+    extraPeek = null;
+    const cur = dressed && OUTFIT_KEYS.includes(dressed.outfit) ? dressed.outfit : outfitKey();
+    const i = Math.max(0, OUTFIT_KEYS.indexOf(cur));
+    applyDress(OUTFIT_KEYS[(i + step + OUTFIT_KEYS.length) % OUTFIT_KEYS.length]);
+  }
+  function cycleExtra(step) {
+    const keys = extraChoices().map(([id]) => id);
+    const cur = extraPeek === 'Later' ? 'bandana' : dressed ? (dressed.acc || 'none') : (level() >= 2 && !outfit.tie ? 'bandana' : (HOL ? 'none' : 'season'));
+    let i = keys.indexOf(cur);
+    if (i < 0) i = 0;
+    i = (i + step + keys.length) % keys.length;
+    if (keys[i] === 'bandana' && level() < 2) { extraPeek = 'Later'; return; }
+    extraPeek = null;
+    applyDress('acc-' + keys[i]);
   }
   function outfitKey() {
     return Object.keys(OUTFITS).find(k => OUTFITS[k] === outfit) || 'tee';
@@ -948,72 +1017,149 @@
     quip(`Surprise: <b>${name}</b>.`, 1400);
     setTimeout(() => { location.href = href; }, reduce ? 0 : 700);
   }
+  function fmtLeft(sec) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function showHud(text) {
+    hud.textContent = text;
+    hud.classList.add('on');
+    placeChrome();
+  }
+  function hideHud() { hud.classList.remove('on'); hud.textContent = ''; }
   function startTimer(sec) {
     stopTimer(true);
-    timer = { end: Date.now() + sec * 1000, said: 0 };
+    endGame(true);
+    timer = { end: Date.now() + sec * 1000 };
     set('sit', 'happy', sec * 1000 + 2000, performance.now());
     holdUntil = performance.now() + sec * 1000 + 2000;
-    quip(sec >= 120 ? 'I\'ll sit with you. Focus.' : 'One quiet minute. I\'ll sit.', 2000);
+    showHud(fmtLeft(sec));
+    quip(sec >= 120 ? 'I\'ll sit with you. Focus.' : 'One quiet minute. I\'ll sit.', 1800);
   }
   function stopTimer(silent) {
     if (!timer) return;
-    timer = null; holdUntil = 0;
+    timer = null; holdUntil = 0; hideHud();
     if (!silent) quip('Timer off. Stretch.', 1600);
   }
   function tickTimer() {
     if (!timer) return;
     const left = Math.ceil((timer.end - Date.now()) / 1000);
     if (left <= 0) {
-      timer = null; holdUntil = 0;
+      timer = null; holdUntil = 0; hideHud();
       set('sit', 'happy', 2800, performance.now());
       hearts(4); quip('Time! You did it. Good sit.', 2800);
       return;
     }
-    if (left !== timer.said && (left === 30 || left === 10 || left <= 5)) {
-      timer.said = left; quip(left + '…', 900);
-    }
+    showHud(fmtLeft(left));
     if (free()) { state = 'sit'; pose = 'sit'; face = 'happy'; }
   }
-  function startGame() {
-    endGame(true);
-    hide();
+  function chaseFly(now) {
+    if (!game) return;
+    if (state === 'chase' && chase) { chase.until = game.until; return; }
+    startChase({
+      get: () => game ? game.x - W * S / 2 : x,
+      until: game.until, gone: () => !game, hop: !reduce,
+    }, now);
+  }
+  function placeGameFly() {
+    if (!game) return;
+    const lane = innerWidth < 600 ? 128 : 76;
+    const h = 18 + Math.sin((performance.now() - game.t0) / 240) * 8;
+    paint(game.c, FLY[0][Math.floor(performance.now() / 140) % 2], FLY[1]);
+    game.e.style.bottom = Math.min(lane - 28, Math.max(8, h)) + 'px';
+    game.e.style.transform = `translate(${game.x}px, 0)`;
+  }
+  function spawnGameFly() {
+    if (game && game.e) game.e.remove();
     const c = pixCanvas(FLY[0][0], FLY[1], S);
     const e = Object.assign(document.createElement('div'), { className: 'cersei-item play' });
     e.appendChild(c); e.setAttribute('role', 'button'); e.tabIndex = 0;
     e.setAttribute('aria-label', 'Catch the butterfly');
     document.body.appendChild(e);
-    const score = LS.get('catch', 0);
-    game = { x: 24, v: 70, t0: performance.now(), e, c, until: performance.now() + 12000 };
+    const fromLeft = Math.random() < 0.5;
+    const flyState = {
+      x: fromLeft ? 56 : Math.max(80, innerWidth - 140),
+      v: (fromLeft ? 1 : -1) * (reduce ? 48 : 92),
+      t0: performance.now(), e, c,
+    };
     const catchIt = () => {
-      if (!game) return;
-      const n = score + 1; LS.set('catch', n);
-      endGame(true); hearts(2); quip(`Caught it! Score ${n}.`, 2000);
+      if (!game || game.e !== e) return;
+      game.score++;
+      LS.set('catch', game.score);
+      hearts(1);
+      spawnGameFly();
+      updateGameHud();
+      chaseFly(performance.now());
     };
     e.addEventListener('click', catchIt);
     e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); catchIt(); } });
-    quip('Catch the butterfly. Tap it.', 1800);
-    set('sit', 'look', 12000, performance.now());
+    if (game) Object.assign(game, flyState);
+    else game = flyState;
+    placeGameFly();
+  }
+  function updateGameHud() {
+    if (!game) return;
+    const left = Math.max(0, Math.ceil((game.until - performance.now()) / 1000));
+    const best = Math.max(LS.get('best', 0), game.score);
+    showHud(left + 's · ' + game.score + ' · best ' + best);
+  }
+  function startGame() {
+    endGame(true);
+    stopTimer(true);
+    hide(); closeMenu();
+    game = { score: 0, until: performance.now() + GAME_MS, x: 56, v: 92, t0: performance.now(), e: null, c: null };
+    spawnGameFly();
+    updateGameHud();
+    quip('Catch the butterfly. Tap it.', 1600);
+    chaseFly(performance.now());
   }
   function endGame(silent) {
     if (!game) return;
-    game.e.remove(); game = null;
-    if (!silent) quip('It got away. Score ' + LS.get('catch', 0) + '.', 1800);
+    if (game.e) game.e.remove();
+    const score = game.score || 0;
+    game = null; chase = null; hop = 0; hideHud();
+    if (state === 'chase') set('sit', 'happy', 1800, performance.now());
+    if (!silent) {
+      const best = Math.max(LS.get('best', 0), score);
+      LS.set('best', best);
+      quip(`Round over. ${score} caught. Best ${best}.`, 2400);
+    }
   }
-  function tickGame(now) {
+  function tickGame(now, dt) {
     if (!game) return;
-    const lane = innerWidth < 600 ? 128 : 76;
-    game.x += game.v * 0.016;
+    game.x += game.v * dt / 1000;
     if (game.x > innerWidth - 40) game.v = -Math.abs(game.v);
-    if (game.x < 8) game.v = Math.abs(game.v);
-    const h = 18 + Math.sin((now - game.t0) / 240) * 8;
-    paint(game.c, FLY[0][Math.floor(now / 140) % 2], FLY[1]);
-    game.e.style.bottom = Math.min(lane - 28, Math.max(8, h)) + 'px';
-    game.e.style.transform = `translate(${game.x}px, 0)`;
+    if (game.x < 48) game.v = Math.abs(game.v);
+    placeGameFly();
+    updateGameHud();
+    if (state !== 'chase' && !tucked) chaseFly(now);
     if (now > game.until) endGame(false);
   }
   function bark(line) {
     if (tucked || menuOpen) return;
     face = 'happy'; quip(line, 1800);
+  }
+  function placeBeside(node, w, h) {
+    const mobile = innerWidth < 600;
+    const lane = mobile ? 128 : 76;
+    const laneTop = innerHeight - lane;
+    if (mobile) {
+      const left = node === hud ? Math.max(46, innerWidth - w - 8) : 46;
+      node.style.left = left + 'px';
+      node.style.top = (laneTop + 4) + 'px';
+      return;
+    }
+    const moreR = 42, toyL = innerWidth - 96, gap = 10;
+    const dogL = x, dogR = x + W * S;
+    const rightSpace = toyL - (dogR + gap);
+    const leftSpace = dogL - gap - moreR;
+    let left;
+    if (rightSpace >= w) left = dogR + gap;
+    else if (leftSpace >= w) left = dogL - gap - w;
+    else left = rightSpace >= leftSpace ? Math.min(Math.max(moreR, dogR + gap), toyL - w) : Math.max(moreR, Math.min(dogL - gap - w, toyL - w));
+    left = Math.max(moreR, Math.min(left, toyL - w));
+    node.style.left = left + 'px';
+    node.style.top = Math.max(laneTop + 8, innerHeight - h - 16) + 'px';
   }
   function placeChrome() {
     if (tucked) return;
@@ -1023,23 +1169,13 @@
     more.style.left = '8px';
     more.style.top = (mobile ? laneTop + 6 : innerHeight - 36) + 'px';
     more.style.bottom = 'auto';
+    if (hud.classList.contains('on')) placeBeside(hud, hud.offsetWidth, hud.offsetHeight);
     if (!menuOpen) return;
-    const w = menu.offsetWidth, h = menu.offsetHeight;
-    const rightPad = mobile ? 8 : 96;
-    let left = mobile ? 46 : Math.max(46, x + W * S + 12);
-    if (left + w > innerWidth - rightPad) left = Math.max(46, innerWidth - rightPad - w);
-    menu.style.left = left + 'px';
-    const dogTop = innerHeight - H * S - 2;
-    const top = mobile
-      ? Math.max(laneTop + 4, Math.min(dogTop - h - 4, laneTop + 4))
-      : Math.max(laneTop + 8, innerHeight - h - 16);
-    menu.style.top = top + 'px';
-    if (!mobile && x < left + w && x + W * S > left) {
-      menu.style.left = Math.min(innerWidth - w - 96, Math.max(46, x + W * S + 10)) + 'px';
-    }
+    placeBeside(menu, menu.offsetWidth, menu.offsetHeight);
   }
   function tuckAway() {
     closeMenu(); hide();
+    endGame(true); stopTimer(true);
     tucked = true; LS.set('away', true);
     document.body.classList.add('cersei-away');
     bed.classList.add('on');
@@ -1184,6 +1320,8 @@
     openMenu: () => openMenu(false), closeMenu, tuckAway, wakeUp, doAct, noteActive, startTimer, startGame, surprise,
     get state() { return state; }, get x() { return x; }, get y() { return y; }, get love() { return love; }, get level() { return level(); },
     get tucked() { return tucked; }, get idleNap() { return idleNap; }, get season() { return SEASON; }, get menuOpen() { return menuOpen; },
-    get dressed() { return dressed; }, get timer() { return timer; }, get game() { return !!game; }, get weather() { return weather; } };
+    get dressed() { return dressed; }, get timer() { return timer; }, get game() { return game ? { score: game.score, until: game.until } : null; },
+    get best() { return LS.get('best', 0); }, get weather() { return weather; },
+    setX(v) { x = clampX(v); } };
   requestAnimationFrame(tick);
 })();
