@@ -3,11 +3,12 @@
 //   click          talk (a cycle of lines, some with links)       double-click   a trick, once she likes you
 //   drag           pick her up; she falls back down               rub with mouse  pet her (touch: press and hold)
 //   bone jar       click to toss a treat, or drag one out         ball           throw it; she fetches it back
+//   menu           Treat, Fetch, Sit, Spin, Roll, Guide, Bed      idle           naps; wakes when you come back
 //
 // She follows the mouse with her eyes and chases it if it zooms past, chases the odd butterfly, greets by time of
 // day, remembers return visitors and how much they've played (localStorage, this browser only), comments on the
-// section you're reading, and dresses by Los Angeles weather (Open-Meteo, no key) and the holidays.
-// Preview hooks: ?cersei=<outfit>  ?holiday=xmas|newyear|cny|halloween
+// section you're reading, and dresses by Los Angeles weather (Open-Meteo, no key), the holidays, and the season.
+// Preview hooks: ?cersei=<outfit>  ?holiday=xmas|newyear|cny|halloween  ?season=winter|spring|summer|fall  ?idle=8
 (() => {
   const S = innerWidth < 600 ? 2 : 2.5;   // screen pixels per sprite pixel
   const W = 32, H = 23;              // sprite grid
@@ -167,6 +168,12 @@
     crown: [...run(2, 6, 4, '#eab308'), ...run(2, 6, 3, '#eab308'), [2, 2, '#eab308'], [4, 2, '#eab308'], [6, 2, '#eab308'], [4, 3, '#dc2626']],
   };
   const BANDANA = [...run(0, 6, 11, '#dc2626'), ...run(2, 4, 12, '#dc2626'), [3, 13, '#dc2626']];
+  const SEASON_WEAR = {
+    winter: [...run(0, 6, 11, '#94a3b8'), ...run(1, 5, 12, '#64748b')],
+    spring: [[1, 3, '#f9a8d4'], [2, 2, '#fbcfe8'], [2, 3, '#fb7185'], [3, 3, '#f9a8d4'], [2, 4, '#f9a8d4']],
+    summer: [[8, 2, '#fde68a'], [9, 1, '#fbbf24'], [10, 2, '#fde68a'], [9, 3, '#fbbf24']],
+    fall: [[1, 4, '#d97706'], [2, 3, '#b45309'], [2, 4, '#f59e0b'], [3, 4, '#d97706'], [2, 5, '#92400e']],
+  };
 
   // ---- compose a frame ------------------------------------------------------
   // ex: { hat, bandana, ball } extras drawn on top of the outfit
@@ -185,6 +192,7 @@
     if (outfit.shades && face !== 'sleep' && face !== 'yawn' && face !== 'chew' && face !== 'yum') at([[4, 7, '#111'], [5, 7, '#111'], [6, 7, '#111'], [3, 6, '#111'], [7, 6, '#111']]);
     if (outfit.scarf) at(run(0, 6, 11, outfit.scarf));
     else if (ex.bandana) at(BANDANA);
+    else if (ex.seasonWear) at(ex.seasonWear);
     if (ex.ball) at([[9, 10, '#bef264'], [10, 10, '#ecfccb'], [11, 10, '#bef264'], [9, 11, '#a3e635'], [10, 11, '#a3e635'], [11, 11, '#a3e635'], [10, 12, '#84cc16']]);
     // soft outline around light pixels so white paws and shirts read on a white page
     const seen = new Set(px.map(([x, y]) => x + ',' + y)), line = [];
@@ -234,7 +242,15 @@
     if (m === 10 && day >= 24) return 'halloween';
     return null;
   }
+  function seasonOf(d = new Date()) {
+    const m = d.getMonth() + 1;
+    if (m === 12 || m <= 2) return 'winter';
+    if (m <= 5) return 'spring';
+    if (m <= 8) return 'summer';
+    return 'fall';
+  }
   const HOL = params.get('holiday') || holiday();
+  const SEASON = params.get('season') || seasonOf();
 
   const LEVELS = [0, 8, 25, 60], NAMES = ['new friend', 'friend', 'buddy', 'best friend'];
   const LEVEL_UP = [, 'We\'re <b>friends</b> now. Double-click me. I know a trick.',
@@ -253,6 +269,7 @@
   const css = `
   .cersei { position: fixed; bottom: 2px; left: 0; z-index: 900; width: ${W * S}px; height: ${H * S}px; cursor: grab; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; transform-origin: 60% 10%; }
   .cersei.held { cursor: grabbing; }
+  .cersei:focus-visible { outline: 2px solid #3b6ea8; outline-offset: 2px; }
   .cersei canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 2px 0 rgba(0,0,0,.08)); }
   .cersei .zz { position: absolute; top: -6px; right: 4px; font: 700 11px/1 ui-monospace, Menlo, monospace; color: #94a3b8; opacity: 0; transition: opacity .4s; pointer-events: none; }
   .cersei.sleeping .zz { opacity: 1; animation: zz 2.4s ease-in-out infinite; }
@@ -260,8 +277,9 @@
   .cersei-toy { position: fixed; bottom: 8px; z-index: 899; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff;
     display: grid; place-items: center; cursor: grab; opacity: .65; transition: opacity .2s, transform .2s; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .cersei-toy:hover, .cersei-toy:focus-visible { opacity: 1; transform: translateY(-2px); }
+  .cersei-toy:focus-visible, .cersei-menu button:focus-visible, .cersei-bed:focus-visible, .cersei-more:focus-visible { outline: 2px solid #3b6ea8; outline-offset: 2px; }
   .cersei-toy.out canvas { opacity: .2; }
-  .cersei-toy canvas, .cersei-item canvas { image-rendering: pixelated; display: block; }
+  .cersei-toy canvas, .cersei-item canvas, .cersei-bed canvas { image-rendering: pixelated; display: block; }
   .cersei-item { position: fixed; left: 0; bottom: 2px; z-index: 898; pointer-events: none; transition: opacity .3s; }
   .cersei-heart { position: fixed; z-index: 901; color: #ef8fa4; font: 700 14px/1 sans-serif; pointer-events: none; animation: heart 1.1s ease-out forwards; }
   @keyframes heart { to { transform: translate(var(--dx), -34px) scale(1.3); opacity: 0; } }
@@ -271,18 +289,48 @@
   .cersei-say.on { opacity: 1; transform: none; pointer-events: auto; }
   .cersei-say b { font-weight: 600; }
   .cersei-say a { display: inline-block; margin-top: 6px; font-weight: 600; color: #111; text-decoration: none; border-bottom: 1px solid #111; }
+  .cersei-more { position: fixed; z-index: 902; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff;
+    color: #444; font: 700 13px/1 ui-monospace, Menlo, monospace; cursor: pointer; opacity: .75; }
+  .cersei-more:hover, .cersei-more[aria-expanded="true"] { opacity: 1; }
+  .cersei-menu { position: fixed; z-index: 902; display: none; flex-wrap: wrap; gap: 4px; max-width: min(560px, calc(100vw - 120px));
+    padding: 6px; border-radius: 12px; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 10px 28px -12px rgba(0,0,0,.3); }
+  .cersei-menu.on { display: flex; }
+  .cersei-menu button { font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #222;
+    background: #f6f6f6; border: 1px solid #eee; border-radius: 999px; padding: 6px 8px; cursor: pointer; min-height: 28px; }
+  .cersei-menu button:hover { border-color: #bbb; background: #fff; }
+  .cersei-bed { position: fixed; left: 10px; bottom: 10px; z-index: 900; display: none; align-items: center; gap: 8px;
+    padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid #e5e5e5; background: #fff; color: #333;
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+  .cersei-bed.on { display: inline-flex; }
+  body.cersei-away .cersei, body.cersei-away .cersei-toy, body.cersei-away .cersei-say, body.cersei-away .cersei-menu,
+  body.cersei-away .cersei-more, body.cersei-away .cersei-item, body.cersei-away .cersei-heart { display: none !important; }
   @media (max-width: 599px) {
     .cersei-say { max-width: min(210px, calc(100vw - 108px)); max-height: 72px; overflow: hidden; font-size: 12px; line-height: 1.35; padding: 6px 8px; }
+    .cersei-menu { max-width: calc(100vw - 16px); max-height: 72px; overflow: auto; }
+    .cersei-menu button { min-height: 32px; padding: 6px 8px; }
+    .cersei-more { width: 32px; height: 32px; }
   }
-  @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item { display: none; } }`;
+  @media (prefers-reduced-motion: reduce) {
+    .cersei.sleeping .zz, .cersei-heart { animation: none; }
+    .cersei-heart { opacity: 0; }
+    .cersei-say, .cersei-toy, .cersei .zz { transition: none; }
+  }
+  @media print { .cersei, .cersei-say, .cersei-toy, .cersei-item, .cersei-heart, .cersei-menu, .cersei-more, .cersei-bed { display: none; } }`;
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const el = Object.assign(document.createElement('div'), { className: 'cersei', title: 'Cersei' });
-  el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Cersei the dog. Click to talk, double-click for a trick.'); el.tabIndex = 0;
+  el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Cersei the dog. Click or tap for her menu. Double-click for a trick.'); el.tabIndex = 0;
+  el.setAttribute('aria-haspopup', 'menu'); el.setAttribute('aria-expanded', 'false');
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const zz = Object.assign(document.createElement('span'), { className: 'zz', textContent: 'z Z' });
   el.append(cv, zz);
   const say = Object.assign(document.createElement('div'), { className: 'cersei-say' });
-  document.body.append(el, say);
+  const more = Object.assign(document.createElement('button'), { className: 'cersei-more', type: 'button', textContent: '···', title: 'Cersei menu' });
+  more.setAttribute('aria-label', 'Cersei menu'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
+  const menu = Object.assign(document.createElement('div'), { className: 'cersei-menu' });
+  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Cersei');
+  const bed = Object.assign(document.createElement('button'), { className: 'cersei-bed', type: 'button', title: 'Wake Cersei' });
+  bed.setAttribute('aria-label', 'Wake Cersei');
+  document.body.append(el, say, more, menu, bed);
   const ctx = cv.getContext('2d');
   function toy(label, sprite, right) {
     const b = Object.assign(document.createElement('button'), { className: 'cersei-toy', type: 'button', title: label });
@@ -291,6 +339,8 @@
   }
   const jar = toy('Give Cersei a treat', BONE, 10);
   const ballBtn = toy('Throw Cersei a ball', BALL, 50);
+  const BED = [['............', '.kkkkkkkkkk.', 'k..........k', 'k.wwwwwwww.k', 'kkkkkkkkkkkk', '.k........k.'], { k: '#161616', w: '#f4f4f4' }, '#9a9a9a'];
+  bed.append(pixCanvas(...BED.slice(0, 2), 2, BED[2]), document.createTextNode('Cersei is in bed'));
 
   // ---- state ----------------------------------------------------------------
   // walk / run (to a treat) / fetch (to the ball) / carry (ball back) / chase (mouse, butterfly)
@@ -301,6 +351,9 @@
   let state = 'sit', until = performance.now() + 2500, step = 0, lastStep = 0, holdUntil = 0;
   let outfit = OUTFITS.tee, baseOutfit = OUTFITS.tee, weather = null;
   let y = 0, vy = 0, rot = 0, hop = 0, flipY = false, arrive = null, chase = null, trick = null, carrying = false;
+  let menuOpen = false, menuMode = 'main', tucked = !!LS.get('away', false), idleNap = false;
+  let lastActive = Date.now();
+  const IDLE_MS = Math.max(4, +(params.get('idle') || 50)) * 1000;
   const G = 2600;                                   // gravity, px/s²
   const maxX = () => innerWidth - W * S - 92;       // leave room for the toys
   const clampX = v => Math.min(innerWidth - W * S - 4, Math.max(4, v));
@@ -312,7 +365,8 @@
 
   function extras() {
     const hat = HOL === 'xmas' ? 'santa' : HOL === 'newyear' ? 'party' : HOL === 'halloween' ? 'witch' : level() >= 3 ? 'crown' : null;
-    return { hat, bandana: level() >= 2 && !outfit.tie, ball: carrying };
+    const seasonWear = !HOL && !outfit.scarf && SEASON_WEAR[SEASON];
+    return { hat, bandana: level() >= 2 && !outfit.tie, ball: carrying, seasonWear };
   }
   function draw() {
     const p = state in MOVING ? (step % 2 ? 'walk2' : 'walk1') : pose;
@@ -321,6 +375,7 @@
     el.style.transform = `translate(${x}px, ${-(y + hop)}px) rotate(${rot}deg)`;
     cv.style.transform = (flipY ? `translateY(${9 * S}px) scaleY(-1) ` : '') + (dir < 0 ? 'scaleX(-1)' : '');
     el.classList.toggle('sleeping', state === 'sleep');
+    placeChrome();
   }
   function set(s, f, ms, now) { state = s; pose = s; face = f; until = now + ms; flipY = false; hop = 0; }
   function walkTo(t, then) { target = clampX(t); dir = target > x ? 1 : -1; state = 'walk'; arrive = then || null; }
@@ -333,7 +388,13 @@
   let lastEat = 0, askedAt = 0;
   const loadedAt = Date.now();
   function next(now) {
+    if (tucked || menuOpen) { set('sit', 'normal', 2000, now); return; }
     const r = Math.random(), night = partOfDay() === 'night';
+    if (idleNap || Date.now() - lastActive > IDLE_MS) {
+      idleNap = true;
+      if (state === 'sleep') { set('sleep', 'sleep', rnd(10000, 16000), now); return; }
+      yawnToSleep(now); return;
+    }
     if (state === 'sleep') { if (night && r < 0.7) set('sleep', 'sleep', rnd(10000, 16000), now); else set('sit', 'yawn', 1400, now); return; }
     if (night && r < 0.55) { yawnToSleep(now); return; }
     if (Date.now() - lastEat < 60000 && r < 0.3) { startTrick('roll', now); return; }   // happy after a snack: a roll on the floor
@@ -394,6 +455,9 @@
     if ((face === 'normal' || face === 'look') && Math.random() < 0.006) { const f = face; face = 'blink'; setTimeout(() => { if (face === 'blink') face = f; }, 140); }
     if (state !== 'held') x = clampX(x);
     tickItems(now, dt);
+    if (!tucked && !menuOpen && !idleNap && Date.now() - lastActive > IDLE_MS && awake()) {
+      idleNap = true; hide(); yawnToSleep(now);
+    }
     draw(); placeSay();
     requestAnimationFrame(tick);
   }
@@ -428,7 +492,7 @@
   let fly = null;
   function spawnFly() {
     setTimeout(spawnFly, rnd(50000, 100000));
-    if (fly || document.hidden || reduce || !awake()) return;
+    if (fly || document.hidden || reduce || tucked || menuOpen || idleNap || !awake()) return;
     const left = Math.random() < 0.5, c = pixCanvas(FLY[0][0], FLY[1], S);
     const e = Object.assign(document.createElement('div'), { className: 'cersei-item' }); e.appendChild(c); document.body.appendChild(e);
     fly = { x: left ? -24 : innerWidth + 24, v: (left ? 1 : -1) * rnd(70, 95), h: rnd(40, 70), t0: performance.now(), e, c };
@@ -463,13 +527,16 @@
       { text: 'Zoe builds finance tools in her spare time. Want to see?', link: ['See her projects', () => flipTo('a', '#projects')], face: 'happy' },
       { text: 'We\'ve driven a lot of miles together. I always get the back seat.', link: ['Our road trips', () => flipTo('b', '#trips-h')], face: 'lick' },
       { text: 'She\'s friendlier on LinkedIn than I am with the mailman.', link: ['Say hi', 'https://www.linkedin.com/in/ziyuli23'], face: 'happy' },
-      { text: 'Psst. Rub my head, toss me a bone, or throw the ball. Once we\'re friends, double-click me.', face: 'lick' },
+      { text: 'Psst. Rub my head, toss me a bone, or open my menu for a treat, a trick, or a shortcut.', face: 'lick' },
       { text: 'Okay. Nap time.', face: 'yawn', nap: true },
     ];
   }
   let hideT;
   function talk() {
-    if (!free()) return;
+    if (tucked) return;
+    closeMenu();
+    if (state === 'sleep' || idleNap) { idleNap = false; set('sit', 'happy', 1200, performance.now()); }
+    if (!free() && state !== 'sit') return;
     const n = SS.get('clicks', 0); SS.set('clicks', n + 1);
     const all = lines(), L = all[n % all.length];
     state = 'sit'; pose = 'sit'; face = L.face; holdUntil = performance.now() + 5000; until = holdUntil;
@@ -514,17 +581,20 @@
     }, i * 160);
   }
 
-  // one click talks, two quick clicks ask for a trick
+  // click or tap opens her menu; two quick clicks ask for a trick
   let dragged = false, lastClick = 0, clickT;
   el.addEventListener('click', () => {
     if (dragged) { dragged = false; return; }
+    noteActive();
     const now = performance.now();
-    if (now - lastClick < 320) { clearTimeout(clickT); lastClick = 0; askTrick(now); return; }
-    lastClick = now; clickT = setTimeout(talk, 300);
+    if (now - lastClick < 320) { clearTimeout(clickT); lastClick = 0; closeMenu(); askTrick(now); return; }
+    lastClick = now; clickT = setTimeout(() => toggleMenu(false), 220);
   });
   el.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMenu(true); }
     if (e.key === 't') askTrick(performance.now());
+    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMenu(true); }
+    if (e.key === 'Escape') closeMenu();
   });
 
   // ---- pick her up, or pet her ----------------------------------------------
@@ -746,19 +816,179 @@
     if (Math.random() < 0.6) quip(pick(['Again?', 'Throw it again!', 'Got it!']), 2000);
   }
 
+  // ---- menu, guide, bed, idle ----------------------------------------------
+  const MAIN_ACTS = [
+    ['talk', 'Talk'], ['treat', 'Treat'], ['fetch', 'Fetch'], ['sit', 'Sit'],
+    ['spin', 'Spin'], ['roll', 'Roll'], ['guide', 'Guide'], ['top', 'Top'], ['bed', 'Bed'],
+  ];
+  const GUIDE_ACTS = [
+    ['projects', 'Projects'], ['contact', 'Contact'], ['sideb', 'Side B'], ['back', 'Back'],
+  ];
+  function pageScroller() { return document.documentElement.classList.contains('js') ? document.querySelector('.stage') : window; }
+  function scrollPage(top) {
+    pageScroller().scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+  }
+  function scrollToNode(node) {
+    if (!node) return;
+    const stage = document.querySelector('.stage');
+    const scroller = pageScroller();
+    const origin = scroller === window ? 0 : stage.getBoundingClientRect().top;
+    const yNow = scroller === window ? window.scrollY : stage.scrollTop;
+    scrollPage(node.getBoundingClientRect().top - origin + yNow - 88);
+  }
+  function goSide(side, sel) {
+    const btn = document.querySelector(`.seg [data-go="${side}"]`);
+    const wait = document.body.dataset.side === side ? 0 : 800;
+    if (wait) btn && btn.click();
+    setTimeout(() => sel ? scrollToNode(document.querySelector(sel)) : scrollPage(0), wait);
+  }
+  function renderMenu() {
+    const acts = menuMode === 'guide' ? GUIDE_ACTS : MAIN_ACTS;
+    menu.innerHTML = '';
+    acts.forEach(([id, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.act = id; b.textContent = label;
+      menu.appendChild(b);
+    });
+  }
+  function openMenu(focusFirst) {
+    if (tucked) return;
+    hide();
+    menuOpen = true; menuMode = 'main'; idleNap = false;
+    renderMenu();
+    menu.classList.add('on');
+    more.setAttribute('aria-expanded', 'true');
+    el.setAttribute('aria-expanded', 'true');
+    if (state === 'sleep' || free()) set('sit', 'look', 20000, performance.now());
+    holdUntil = performance.now() + 20000;
+    placeChrome();
+    if (focusFirst) menu.querySelector('button')?.focus();
+  }
+  function closeMenu() {
+    if (!menuOpen) return;
+    menuOpen = false; menu.classList.remove('on');
+    more.setAttribute('aria-expanded', 'false');
+    el.setAttribute('aria-expanded', 'false');
+    holdUntil = 0;
+  }
+  function toggleMenu(focusFirst) { menuOpen ? closeMenu() : openMenu(focusFirst); }
+  function doAct(id) {
+    noteActive();
+    if (id === 'guide') { menuMode = 'guide'; renderMenu(); placeChrome(); menu.querySelector('button')?.focus(); return; }
+    if (id === 'back') { menuMode = 'main'; renderMenu(); placeChrome(); menu.querySelector('button')?.focus(); return; }
+    closeMenu();
+    const now = performance.now();
+    if (id === 'talk') { talk(); return; }
+    if (id === 'treat') { toss(); return; }
+    if (id === 'fetch') { throwBall(); return; }
+    if (id === 'sit') { set('sit', 'happy', 4000, now); quip('Sitting.', 1400); return; }
+    if (id === 'spin') { startTrick('spin', now); return; }
+    if (id === 'roll') { startTrick('roll', now); return; }
+    if (id === 'top') { scrollPage(0); quip('Back to the top.', 1600); return; }
+    if (id === 'bed') { tuckAway(); return; }
+    if (id === 'projects') { goSide('a', '#projects'); quip('Projects. I checked the buttons.', 2000); return; }
+    if (id === 'contact') { goSide('a', '.hero-a'); quip('Her email is up top.', 2000); return; }
+    if (id === 'sideb') { goSide('b'); quip('Side B. The fun one.', 1800); return; }
+  }
+  function placeChrome() {
+    if (tucked) return;
+    const mobile = innerWidth < 600;
+    const lane = mobile ? 128 : 76;
+    const laneTop = innerHeight - lane;
+    let moreLeft = x + W * S - 8;
+    if (moreLeft > innerWidth - 36) moreLeft = x - 22;
+    more.style.left = Math.min(innerWidth - 36, Math.max(4, moreLeft)) + 'px';
+    more.style.top = (laneTop + 6) + 'px';
+    more.style.bottom = 'auto';
+    if (!menuOpen) return;
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    const rightPad = mobile ? 8 : 96;
+    let left = mobile ? 8 : Math.max(8, x + W * S + 36);
+    if (left + w > innerWidth - rightPad) left = Math.max(8, innerWidth - rightPad - w);
+    menu.style.left = left + 'px';
+    const top = Math.max(laneTop + 4, Math.min(innerHeight - h - 6, mobile ? laneTop + 28 : laneTop + 8));
+    menu.style.top = top + 'px';
+  }
+  function tuckAway() {
+    closeMenu(); hide();
+    tucked = true; LS.set('away', true);
+    document.body.classList.add('cersei-away');
+    bed.classList.add('on');
+    if (fly) { fly.e.remove(); fly = null; }
+    treats.splice(0).forEach(t => t.e.remove());
+    ball.out = false; carrying = false; ball.e.style.display = 'none'; ballBtn.classList.remove('out');
+    bed.focus();
+  }
+  function wakeUp() {
+    tucked = false; LS.set('away', false);
+    document.body.classList.remove('cersei-away');
+    bed.classList.remove('on');
+    idleNap = false; lastActive = Date.now();
+    set('sit', 'happy', 2200, performance.now());
+    quip('I\'m back.', 1800);
+    el.focus();
+  }
+  function noteActive() {
+    lastActive = Date.now();
+    if (!idleNap || tucked) return;
+    idleNap = false;
+    if (state === 'sleep' || face === 'yawn') {
+      set('sit', 'happy', 1600, performance.now());
+      if (!SS.get('idlewake', false)) { SS.set('idlewake', true); quip('I\'m up.', 1400); }
+    }
+  }
+  more.addEventListener('click', e => { e.stopPropagation(); noteActive(); toggleMenu(false); });
+  menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) doAct(b.dataset.act); });
+  menu.addEventListener('keydown', e => {
+    const items = [...menu.querySelectorAll('button')];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); closeMenu(); el.focus(); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  });
+  bed.addEventListener('click', wakeUp);
+  addEventListener('pointerdown', e => {
+    noteActive();
+    if (menuOpen && !menu.contains(e.target) && !more.contains(e.target) && !el.contains(e.target)) closeMenu();
+  }, { passive: true });
+  addEventListener('keydown', noteActive, { passive: true });
+  addEventListener('wheel', noteActive, { passive: true });
+  document.querySelector('.stage')?.addEventListener('scroll', noteActive, { passive: true });
+  addEventListener('scroll', noteActive, { passive: true });
+  if (tucked) { document.body.classList.add('cersei-away'); bed.classList.add('on'); }
+
   // ---- what you're reading --------------------------------------------------
-  const SPOTS = {
-    projects: 'Zoe built these. I tested every button. With my nose.',
-    'trips-h': 'I was in the back seat for every one of these.',
+  const SECTION_SAY = {
+    Experience: 'Lots of dates. I counted the snack breaks.',
+    Education: 'School pages. I like the quiet ones.',
+    Projects: 'Zoe built these. I tested every button. With my nose.',
+    Tools: 'So many tools. None of them throw a ball.',
+    Places: 'Tiny places. I like the ones with grass.',
+    'Road trips': 'I was in the back seat for every one of these.',
+    'Little tools': 'House math. I already know sit, and that is enough.',
   };
   const seenSpots = SS.get('seen', {});
+  function sectionVisible(node) {
+    const stage = document.querySelector('.stage');
+    if (!stage || node.offsetParent === null) return false;
+    const r = node.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return r.bottom > s.top + 40 && r.top < s.bottom - s.height * 0.35;
+  }
+  function maybeRemark(node) {
+    const key = node.id || node.textContent.trim();
+    const line = SECTION_SAY[key] || SECTION_SAY[node.textContent.trim()];
+    if (!line || seenSpots[key] || tucked || !sectionVisible(node)) return;
+    if (menuOpen || !awake() || say.classList.contains('on')) {
+      setTimeout(() => maybeRemark(node), 900);
+      return;
+    }
+    seenSpots[key] = 1; SS.set('seen', seenSpots);
+    face = 'happy'; quip(line, 3200);
+  }
   const io = new IntersectionObserver(es => es.forEach(e => {
-    const id = e.target.id;
-    if (!e.isIntersecting || seenSpots[id] || !awake() || say.classList.contains('on')) return;
-    seenSpots[id] = 1; SS.set('seen', seenSpots);
-    setTimeout(() => { if (awake()) { face = 'happy'; quip(SPOTS[id], 3200); } }, 700);
+    if (e.isIntersecting) setTimeout(() => maybeRemark(e.target), 700);
   }), { root: document.querySelector('.stage'), rootMargin: '0px 0px -35% 0px' });
-  Object.keys(SPOTS).forEach(id => { const n = document.getElementById(id); n && io.observe(n); });
+  document.querySelectorAll('h2').forEach(n => io.observe(n));
 
   // ---- weather, side and wardrobe -------------------------------------------
   const forced = OUTFITS[params.get('cersei')];
@@ -783,7 +1013,13 @@
   new MutationObserver(() => {
     if (document.body.dataset.side === side) return;
     side = document.body.dataset.side; const was = outfit; dress();
+    if (tucked || menuOpen) return;
+    const seenSide = SS.get('sides', {});
     if (outfit !== was && awake()) setTimeout(() => quip(side === 'b' ? `Off duty. <b>${outfit.name}</b> time.` : `Back to work. <b>${outfit.name}</b> on.`, 2400), 900);
+    else if (!seenSide[side] && awake()) {
+      seenSide[side] = 1; SS.set('sides', seenSide);
+      setTimeout(() => awake() && !tucked && quip(side === 'b' ? 'Side B. Stretch your legs.' : 'Side A. Quiet paws.', 2400), 900);
+    } else { seenSide[side] = 1; SS.set('sides', seenSide); }
   }).observe(document.body, { attributes: true, attributeFilter: ['data-side'] });
 
   // ---- hello ----------------------------------------------------------------
@@ -792,10 +1028,13 @@
     if (pod === 'night') set('sleep', 'sleep', rnd(8000, 14000), now);
     else if (pod === 'morning') set('lie', 'yawn', 1800, now);   // a morning stretch
     if (pod !== 'night' && !SS.get('greeted', false)) setTimeout(() => {
-      if (!awake() || say.classList.contains('on')) return;
+      if (tucked || !awake() || say.classList.contains('on')) return;
       SS.set('greeted', true);
       let g = { xmas: 'Merry Christmas!', newyear: 'Happy New Year!', cny: '新年快乐! Happy New Year!', halloween: 'Happy Halloween!' }[HOL]
         || { morning: 'Morning!', day: 'Hi there!', evening: 'Good evening!' }[pod];
+      if (!HOL && SEASON === 'winter') g += ' Brrr.';
+      else if (!HOL && SEASON === 'spring') g += ' Spring sniffs.';
+      else if (!HOL && SEASON === 'fall') g += ' Leaf season.';
       if (visits === 10) g += ' Visit #10. You\'re officially a regular. ★';
       else if (visits > 1) g += ' You\'re back!';
       face = 'happy'; quip(g, 2600);
@@ -804,6 +1043,8 @@
 
   window.__cersei = { frame, OUTFITS, FACES, BODIES, HATS, W, H, toss, throwBall, askTrick: () => askTrick(performance.now()),
     startTrick: n => startTrick(n, performance.now()), spawnFly, addLove, treats, ball,
-    get state() { return state; }, get x() { return x; }, get y() { return y; }, get love() { return love; }, get level() { return level(); } };
+    openMenu: () => openMenu(false), closeMenu, tuckAway, wakeUp, doAct, noteActive,
+    get state() { return state; }, get x() { return x; }, get y() { return y; }, get love() { return love; }, get level() { return level(); },
+    get tucked() { return tucked; }, get idleNap() { return idleNap; }, get season() { return SEASON; }, get menuOpen() { return menuOpen; } };
   requestAnimationFrame(tick);
 })();
